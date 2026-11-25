@@ -12,6 +12,7 @@ import {
   MenuGroup,
   MenuItemButton,
   MenuSurface,
+  useDismissOnOutsidePointer,
 } from "@deepseek-ai/dsh-client-ui-primitives";
 import type { TypstStateFrame } from "../contract.js";
 import type { TypstNamespace } from "./remote.js";
@@ -22,11 +23,11 @@ import styles from "./preview.module.css";
 
 /**
  * The panel header's main-file picker. The card is the harness `MenuSurface`
- * portaled to the body, so neither the sidebar's overflow nor the tab body's
- * clip can crop it. Its `role="group"` holds the search field, path form and
- * scan controls; only the candidate rows live inside a nested `role="menu"`.
- * That split is what the ARIA menu pattern requires, and it keeps the arrow /
- * Home / End keys from a document-level menu handler away from the text fields.
+ * portaled to the body, outside the sidebar's overflow and the tab body's clip.
+ * A nonmodal dialog holds the search field, path form and scan controls; only
+ * the candidate rows live inside a nested `role="menu"`. The ARIA menu pattern
+ * requires that split, and it keeps the menu's arrow / Home / End handling away
+ * from the text fields.
  */
 export function MainFileMenu({
   frame,
@@ -69,26 +70,24 @@ export function MainFileMenu({
   }, [anchorName]);
   useEffect(() => () => indexing.current?.abort(), []);
 
-  // The card is portaled: dismissal has to watch both the trigger wrapper and
-  // the card, and Escape must return focus to the trigger.
+  useDismissOnOutsidePointer(rootRef, open, setOpen, cardRef);
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: MouseEvent): void => {
-      const target = event.target as Node;
-      if (rootRef.current?.contains(target) === true) return;
-      if (cardRef.current?.contains(target) === true) return;
-      setOpen(false);
+    const close = (): void => setOpen(false);
+    const onFocus = (event: FocusEvent): void => {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        !rootRef.current?.contains(target) &&
+        !cardRef.current?.contains(target)
+      )
+        close();
     };
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      triggerRef.current?.focus();
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocus);
+    window.addEventListener("blur", close);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("focusin", onFocus);
+      window.removeEventListener("blur", close);
     };
   }, [open]);
 
@@ -116,15 +115,16 @@ export function MainFileMenu({
 
   const pick = async (candidate: string): Promise<void> => {
     const id = ++request.current;
+    const card = cardRef.current;
     setPending(candidate);
     setError(null);
     try {
       const result = await remote.setMain(sessionId as never, candidate);
       if (!result.ok) throw new Error(result.error.message);
-      // Close only on success: a failed switch stays visible in the open card
-      // instead of writing into an unmounted one.
-      setOpen(false);
-      triggerRef.current?.focus();
+      if (id === request.current && card === cardRef.current) {
+        if (card?.contains(document.activeElement)) triggerRef.current?.focus();
+        setOpen(false);
+      }
     } catch (failure) {
       if (id === request.current) setError(errorText(failure));
     } finally {
@@ -183,7 +183,23 @@ export function MainFileMenu({
   };
 
   return (
-    <div className={styles.mainFile} ref={rootRef}>
+    <div
+      className={styles.mainFile}
+      ref={rootRef}
+      onKeyDown={(event) => {
+        if (
+          !open ||
+          event.defaultPrevented ||
+          event.nativeEvent.isComposing ||
+          event.key !== "Escape"
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }}
+    >
       <Button
         ref={triggerRef}
         type="button"
@@ -191,9 +207,10 @@ export function MainFileMenu({
         size="sm"
         className={styles.mainFileTrigger}
         icon={<FileTypeIcon path={frame.main ?? "document.typ"} size={16} />}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? cardId : undefined}
+        aria-busy={pending !== null}
         aria-label={frame.main ?? t("main.choose")}
         title={
           pending
@@ -212,7 +229,7 @@ export function MainFileMenu({
         </span>
         <IconChevronDownOutlineRegular
           size={13}
-          className={`${styles.mainFileChevron}${open ? ` ${styles.mainFileChevronOpen}` : ""}`}
+          className={styles.mainFileChevron}
         />
       </Button>
       {open &&
@@ -221,7 +238,7 @@ export function MainFileMenu({
             ref={cardRef}
             id={cardId}
             className={styles.mainFileCard}
-            role="group"
+            role="dialog"
             aria-label={t("main.choose")}
             style={{ positionAnchor: anchorName } as CSSProperties}
           >

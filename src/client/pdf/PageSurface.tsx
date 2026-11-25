@@ -10,6 +10,7 @@ import {
   type Zoom,
 } from "../types.js";
 import { RegionSelector } from "../RegionSelector.js";
+import { IconButton } from "../IconButton.js";
 import styles from "../preview.module.css";
 
 export function pageScale(
@@ -236,10 +237,18 @@ export const PageSurface = memo(function PageSurface({
               rect[3],
             );
             return (
-              <button
+              <IconButton
                 key={highlight.id}
+                size="sm"
                 className={styles.annotationMarker}
-                style={{ top: Math.max(0, point[1]), right: 2 }}
+                style={{
+                  position: "absolute",
+                  top: Math.max(0, point[1]),
+                  right: 2,
+                }}
+                icon={
+                  <span aria-hidden="true" className={styles.annotationDot} />
+                }
                 aria-label={highlight.comment || highlight.quote}
                 onClick={() => onComment(highlight.id)}
               />

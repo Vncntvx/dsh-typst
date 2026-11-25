@@ -76,12 +76,14 @@ export function SetupPanel({
       <div className={styles.inline}>
         <Button
           disabled={pending !== null}
+          aria-busy={pending === "recheck"}
           onClick={() => void action("recheck")}
         >
           {pending === "recheck" ? t("action.working") : t("setup.recheck")}
         </Button>
         <Button
           disabled={pending !== null}
+          aria-busy={pending === "restart"}
           onClick={() => void action("restart")}
         >
           {pending === "restart" ? t("action.working") : t("setup.restart")}

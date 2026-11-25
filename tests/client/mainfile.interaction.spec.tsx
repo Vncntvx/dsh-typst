@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../src/client/locales.js";
 import { frame } from "./helpers/frame.js";
@@ -45,7 +51,7 @@ it("anchors the portaled card to the trigger through a CSS anchor name", () => {
   );
   const trigger = screen.getByRole("button", { name: "main.typ" });
   fireEvent.click(trigger);
-  const card = screen.getByRole("group", { name: en["main.choose"] });
+  const card = screen.getByRole("dialog", { name: en["main.choose"] });
   // The trigger publishes the anchor name and the card names it as its
   // position anchor, so the harness's CSS anchor positioning places the
   // card instead of a JS measurement.
@@ -78,7 +84,7 @@ it("keeps form controls outside the menu role and leaves editing keys alone", ()
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "main.typ" }));
-  const card = screen.getByRole("group", { name: en["main.choose"] });
+  const card = screen.getByRole("dialog", { name: en["main.choose"] });
   const list = screen.getByRole("menu", { name: en["main.choose"] });
   const search = screen.getByRole("searchbox");
   expect(card.contains(search)).toBe(true);
@@ -112,4 +118,45 @@ it("moves focus between candidate rows from the list's own key handler", () => {
   expect(document.activeElement).toBe(rows.at(-1));
   fireEvent.keyDown(list, { key: "Home" });
   expect(document.activeElement).toBe(rows[0]);
+});
+
+it("focuses search on open and returns focus on Escape", () => {
+  render(
+    <MainFileMenu
+      frame={frame()}
+      remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
+      sessionId="session"
+      t={(key) => en[key]}
+    />,
+  );
+  const trigger = screen.getByRole("button", { name: "main.typ" });
+  fireEvent.click(trigger);
+  const search = screen.getByRole("searchbox");
+  expect(document.activeElement).toBe(search);
+  fireEvent.keyDown(search, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+it("dismisses when focus leaves and keeps outside focus after a pending pick", async () => {
+  const result = Promise.withResolvers<{ ok: true }>();
+  const setMain = vi.fn(() => result.promise);
+  render(
+    <>
+      <MainFileMenu
+        frame={frame()}
+        remote={{ setMain, discover: vi.fn() } as never}
+        sessionId="session"
+        t={(key) => en[key]}
+      />
+      <button type="button">Outside</button>
+    </>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "main.typ" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "slides.typ" }));
+  const outside = screen.getByRole("button", { name: "Outside" });
+  act(() => outside.focus());
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await act(async () => result.resolve({ ok: true }));
+  expect(document.activeElement).toBe(outside);
 });

@@ -58,6 +58,8 @@ The panel reads state through the resource protocol `dsh-resource://typst/state/
 
 `typst/watch` is a stream method, and `typst/readPreview` is a request carrying exact identity; the host and the client each materialize the same strict codecs from `src/wire-schemas.ts`. Panel feedback does not go through a plugin host send proxy: the public `conversation.input.requestDraftInitialization`, `sessions.using`, `fileUpload.uploadImage`, and `Session.prompt` put text or screenshots into an editable draft, and only explicit submission turns it into a session message.
 
+The setup panel places an installation request in the feedback drawer as an editable draft. If another draft already occupies the drawer, it stays for the user to submit or discard. Submitting an installation request sends a session message, and the host's tool permissions govern any subsequent execution. `tests/client/setup.interaction.spec.tsx` and `tests/client/feedback.interaction.spec.tsx` verify the draft and submission flows.
+
 The panel declares a `sidebar.right.pane.tab` store seat with `defineStore`. The framework holds one instance per session and groups reading positions, history, outline collapse, and feedback by tab id. Components read through `useStore`, and the first write through `actions` creates the tab bucket. Hiding a tab keeps its state. Closing its record drops the bucket and ignores late writes, as verified by `tests/client/preview.interaction.spec.tsx`. Wire consistency is verified by `tests/client/assembly.spec.ts` and `tests/unit/remote-codes.spec.ts`. `tests/client/feedback.interaction.spec.tsx` verifies the feedback path.
 
 ## State, storage, and consistency

@@ -10,7 +10,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ImageAttachmentRef } from "@deepseek-ai/dsh-attachment";
 import { RenderPagesToolView } from "../../src/client/toolviews.js";
-import { en } from "../../src/client/locales.js";
+import { en, zh, type Dict } from "../../src/client/locales.js";
 
 const attachment: ImageAttachmentRef = {
   attachmentId: "attachment-1" as ImageAttachmentRef["attachmentId"],
@@ -21,11 +21,17 @@ const attachment: ImageAttachmentRef = {
   name: "page-1.png",
 };
 
-function props(block: unknown, loadImage = vi.fn(async () => "blob:page-1")) {
+function props(
+  block: unknown,
+  loadImage = vi.fn(async () => "blob:page-1"),
+  phase = "result",
+  locale: Dict = en,
+) {
   return {
     block,
     loadImage,
-    t: (key: keyof typeof en) => en[key],
+    phase,
+    t: (key: keyof Dict) => locale[key],
   } as unknown as Parameters<typeof RenderPagesToolView>[0];
 }
 
@@ -36,7 +42,6 @@ describe("RenderPagesToolView", () => {
       <RenderPagesToolView
         {...props(
           {
-            phase: "result",
             meta: { pages: [1], images: [{ page: 1, attachment }] },
             content: [{ type: "text", text: "Rendered page 1." }],
           },
@@ -53,7 +58,6 @@ describe("RenderPagesToolView", () => {
     render(
       <RenderPagesToolView
         {...props({
-          phase: "result",
           meta: { pages: [] },
           content: [{ type: "text", text: "The document does not compile." }],
         })}
@@ -66,12 +70,16 @@ describe("RenderPagesToolView", () => {
     render(
       <RenderPagesToolView
         {...props({
-          phase: "result",
           meta: { images: [{ page: "not a number", attachment: null }] },
           content: [],
         })}
       />,
     );
-    expect(screen.getByText("Rendering pages…")).toBeDefined();
+    expect(screen.getByText("No page images were returned.")).toBeDefined();
+  });
+
+  it("localizes the message while rendering is in progress", () => {
+    render(<RenderPagesToolView {...props({}, undefined, "start", zh)} />);
+    expect(screen.getByText("正在渲染页面…")).toBeDefined();
   });
 });

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   Button,
   IconCloseOutlineRegular,
-  IconInspectOutlineRegular,
   IconFlatListOutlineRegular,
   IconRefreshOutlineRegular,
   SegmentedTabs,
@@ -420,33 +419,25 @@ export function PreviewTab({
             />
           )}
         </div>
-        <div className={styles.headerCenter}>
-          {frame ? (
-            errorsCount > 0 || warningsCount > 0 ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => set((a) => a.setAuxiliary(tabId, "problems"))}
-              >
-                <Tag tone={statusTone} className={styles.statusTag}>
-                  {statusLabel}
-                </Tag>
-              </Button>
-            ) : (
-              <div role="status">
-                <Tag tone={statusTone} className={styles.statusTag}>
-                  {statusLabel}
-                </Tag>
-              </div>
-            )
+        <div className={styles.headerCenter} role="status">
+          {frame && (errorsCount > 0 || warningsCount > 0) ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => set((a) => a.setAuxiliary(tabId, "problems"))}
+            >
+              <Tag tone={statusTone} className={styles.statusTag}>
+                {statusLabel}
+              </Tag>
+            </Button>
           ) : (
-            <div role="status">
-              <Tag tone="neutral" className={styles.statusTag}>
-                {resource.status === "failed"
+            <Tag tone={statusTone} className={styles.statusTag}>
+              {frame
+                ? statusLabel
+                : resource.status === "failed"
                   ? t("preview.failed")
                   : t("status.starting")}
-              </Tag>
-            </div>
+            </Tag>
           )}
         </div>
         <div className={styles.headerRight}>
@@ -463,56 +454,47 @@ export function PreviewTab({
             />
           </Tooltip>
           {frame && (
-            <>
-              <Tooltip
-                label={t("region.title")}
-                side="bottom"
-                portal
-                delayMs={300}
+            <Tooltip label={t("aux.label")} side="bottom" portal delayMs={300}>
+              <IconButton
+                selected={view.auxiliary !== null}
+                aria-label={t("aux.label")}
+                icon={<IconFlatListOutlineRegular size={16} />}
+                onClick={() =>
+                  set((a) =>
+                    a.setAuxiliary(
+                      tabId,
+                      view.auxiliary
+                        ? null
+                        : errorsCount > 0
+                          ? "problems"
+                          : "outline",
+                    ),
+                  )
+                }
               >
-                <IconButton
-                  selected={region}
-                  aria-label={t("region.title")}
-                  disabled={!loaded || view.sending}
-                  icon={<IconInspectOutlineRegular size={16} />}
-                  onClick={() => {
-                    if (view.feedback && !view.feedback.images.length)
-                      set((a) => a.setNotice(tabId, t("feedback.finishDraft")));
-                    else setRegion((value) => !value);
-                  }}
-                />
-              </Tooltip>
-              <Tooltip
-                label={t("aux.label")}
-                side="bottom"
-                portal
-                delayMs={300}
-              >
-                <IconButton
-                  selected={view.auxiliary !== null}
-                  aria-label={t("aux.label")}
-                  icon={<IconFlatListOutlineRegular size={16} />}
-                  onClick={() =>
-                    set((a) =>
-                      a.setAuxiliary(
-                        tabId,
-                        view.auxiliary
-                          ? null
-                          : errorsCount > 0
-                            ? "problems"
-                            : "outline",
-                      ),
-                    )
-                  }
-                >
-                  {errorsCount > 0 && (
-                    <span className={styles.auxBadge}>{errorsCount}</span>
-                  )}
-                </IconButton>
-              </Tooltip>
-            </>
+                {errorsCount > 0 && (
+                  <span className={styles.auxBadge}>{errorsCount}</span>
+                )}
+              </IconButton>
+            </Tooltip>
           )}
         </div>
+        {frame?.toolchain.state === "ready" && frame.main && (
+          <Button
+            className={styles.regionTrigger}
+            size="sm"
+            variant={region ? "primary" : "outline"}
+            aria-pressed={region}
+            disabled={!loaded || view.sending}
+            onClick={() => {
+              if (view.feedback && !view.feedback.images.length)
+                set((a) => a.setNotice(tabId, t("feedback.finishDraft")));
+              else setRegion((value) => !value);
+            }}
+          >
+            {t("region.title")}
+          </Button>
+        )}
       </div>
       {resource.status === "failed" && (
         <div className={styles.banner} role="alert">

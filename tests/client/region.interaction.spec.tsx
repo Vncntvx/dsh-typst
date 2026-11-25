@@ -43,12 +43,15 @@ it("retains a region and shows capture errors for retry", async () => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Capture this region" }));
+  expect(
+    screen.getByRole("button", { name: "Working…", busy: true }),
+  ).toBeDefined();
   expect((await screen.findByRole("alert")).textContent).toContain(
     "Encoder failed",
   );
   expect(
     screen
-      .getByRole("button", { name: "Capture this region" })
+      .getByRole("button", { name: "Capture this region", busy: false })
       .hasAttribute("disabled"),
   ).toBe(false);
 });

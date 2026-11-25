@@ -117,6 +117,10 @@
   flex: 0 0 auto;
 }
 
+.regionTrigger {
+  flex: none;
+}
+
 /* The header's icon controls are the local `IconButton` adapter: geometry
    belongs there, the host Button owns ink and interaction. No seat class is
    needed here; the adapter is positioned so this badge can anchor to it.
@@ -178,7 +182,7 @@
   flex: none;
 }
 
-.mainFileChevronOpen {
+.mainFileTrigger[aria-expanded="true"] .mainFileChevron {
   transform: rotate(180deg);
 }
 
@@ -538,7 +542,6 @@
   background: var(--dsw-alias-bg-layer-1);
   border: 0;
   border-radius: var(--dsw-radius-lg);
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
   box-shadow: var(--dsw-elevation-panel);
   flex-wrap: wrap;
   justify-content: center;
@@ -660,37 +663,17 @@
 }
 
 .annotationMarker {
-  position: absolute;
   z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--dsw-radius-xs);
-  background: var(--dsw-alias-bg-layer-2);
-  /* A comment marker is an annotation mark on the page, not a hyperlink. */
-  color: var(--dsw-alias-state-business-primary);
-  cursor: pointer;
 }
 
-.annotationMarker:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid
-    var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-  outline-offset: 1px;
-}
-
-/* The marker is drawn, not a Unicode glyph: a font-dependent ● would change
-   shape and baseline across platforms. The dot keeps the theme's full-round
-   pairing (radius 50% with corner-shape round). */
-.annotationMarker::before {
-  content: "";
+/* The ring separates the annotation dot from the PDF page behind it. */
+.annotationDot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   corner-shape: round;
-  background: currentColor;
+  background: var(--dsw-alias-state-business-primary);
+  box-shadow: 0 0 0 2px var(--dsw-alias-bg-layer-2);
 }
 
 .regionLayer {
@@ -746,7 +729,6 @@
   border: 0;
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-1);
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
   box-shadow: var(--dsw-elevation-prominent);
   color: var(--dsw-alias-label-secondary);
   font: var(--dsw-font-xxs-12);
@@ -1310,6 +1292,16 @@
     max-width: 110px;
   }
 
+  .header:has(.regionTrigger) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .regionTrigger {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+
   /* Selection actions are text buttons; wrapping keeps the last one reachable
      when the panel is narrower than their natural row. */
   .selectionBar {
@@ -1364,10 +1356,6 @@
 
   .outlineRow:hover:not([aria-current]):not([aria-disabled="true"]) {
     background: var(--dsw-alias-interactive-bg-hover);
-  }
-
-  .annotationMarker:hover {
-    background: var(--dsw-alias-interactive-bg-active);
   }
 }
 

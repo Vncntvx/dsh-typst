@@ -54,6 +54,7 @@ export function OutlinePanel({
       (entry) => entry.pageIndex !== null && entry.pageIndex <= currentPage,
     )
     .at(-1)?.id;
+  const tabStop = visible.find((entry) => entry.id === active) ?? visible[0];
   return (
     <div
       role="tree"
@@ -62,9 +63,8 @@ export function OutlinePanel({
         const target = event.target as HTMLElement;
         const row = target.closest<HTMLElement>("[role=treeitem]");
         if (!row) return;
-        // Enter on an inner button belongs to that button (collapse/expand),
-        // not to the row's navigation action.
-        if (target !== row && target.closest("button") !== null) return;
+        // Enter activates a focused inner button through its native click.
+        if (event.key === "Enter" && target.closest("button")) return;
         const index = visible.findIndex((entry) => entry.id === row.dataset.id);
         const entry = visible[index];
         if (!entry) return;
@@ -110,7 +110,7 @@ export function OutlinePanel({
           data-id={entry.id}
           className={styles.outlineRow}
           role="treeitem"
-          tabIndex={entry.id === (active ?? visible[0]?.id) ? 0 : -1}
+          tabIndex={entry.id === tabStop?.id ? 0 : -1}
           aria-level={entry.depth + 1}
           aria-current={entry.id === active ? "location" : undefined}
           aria-disabled={entry.pageIndex === null ? true : undefined}

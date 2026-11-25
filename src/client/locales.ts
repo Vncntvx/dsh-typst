@@ -83,6 +83,8 @@ export const en = {
   "preview.fixErrors":
     "The document did not compile. Open Problems to fix the errors.",
   "page.label": "Page",
+  "render.loading": "Rendering pages…",
+  "render.empty": "No page images were returned.",
   "page.previous": "Previous page",
   "page.next": "Next page",
   "reader.mode": "Reading mode",
@@ -236,6 +238,8 @@ export const zh: Dict = {
   "preview.viewProblems": "查看问题",
   "preview.fixErrors": "文档未能编译，请打开问题面板修复错误。",
   "page.label": "页码",
+  "render.loading": "正在渲染页面…",
+  "render.empty": "没有返回页面图像。",
   "page.previous": "上一页",
   "page.next": "下一页",
   "reader.mode": "阅读模式",

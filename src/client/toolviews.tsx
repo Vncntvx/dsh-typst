@@ -111,7 +111,8 @@ export function RenderPagesToolView(
     return createElement(
       "div",
       { className: styles.resultCard },
-      text.length > 0 ? text : "Rendering pages…",
+      text ||
+        props.t(props.phase === "result" ? "render.empty" : "render.loading"),
     );
   }
   return createElement(

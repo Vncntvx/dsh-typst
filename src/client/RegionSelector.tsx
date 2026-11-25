@@ -170,6 +170,7 @@ export function RegionSelector({
           <Button
             size="sm"
             variant="primary"
+            aria-busy={busy}
             disabled={busy || rect[2] - rect[0] < 2 || rect[3] - rect[1] < 2}
             onClick={() => void capture()}
           >

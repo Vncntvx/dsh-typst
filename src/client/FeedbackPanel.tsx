@@ -206,7 +206,7 @@ export const FeedbackPanel = memo(function FeedbackPanel({
         </figure>
       ))}
       {error && <div role="alert">{error}</div>}
-      <div className={styles.inline}>
+      <div className={styles.inline} aria-busy={busy}>
         <Button
           size="sm"
           disabled={busy || !draft.question.trim()}

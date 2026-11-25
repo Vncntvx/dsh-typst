@@ -58,6 +58,8 @@ watch 把 PDF 写进插件私有缓存；每次成功编译形成一份快照，
 
 `typst/watch` 是流方法，`typst/readPreview` 是带精确身份的请求；host 与客户端各自物化同一份 `src/wire-schemas.ts` 的严格 codec。面板反馈不经过插件 host 的发送代理：公开的 `conversation.input.requestDraftInitialization`、`sessions.using`、`fileUpload.uploadImage` 和 `Session.prompt` 把文字或截图放进可编辑草稿，用户明确提交后才成为会话消息。
 
+设置面板把安装请求作为可编辑草稿放进反馈抽屉。已有另一份草稿时，抽屉保留原草稿，由用户决定提交或丢弃。提交安装请求会发送会话消息，后续执行由宿主的工具权限流程管理。`tests/client/setup.interaction.spec.tsx` 和 `tests/client/feedback.interaction.spec.tsx` 验证草稿和提交流程。
+
 面板状态以 `defineStore` 声明为 `sidebar.right.pane.tab` 的 store seat。框架按会话持有一个实例，按标签 id 分桶保留阅读位置、历史、大纲折叠和反馈。组件通过 `useStore` 读取，通过 `actions` 首次写入时创建分桶。标签隐藏时保留状态，标签记录关闭时丢弃分桶并忽略后续异步写入，由 `tests/client/preview.interaction.spec.tsx` 验证。wire 一致性由 `tests/client/assembly.spec.ts`、`tests/unit/remote-codes.spec.ts` 验证，反馈路径由 `tests/client/feedback.interaction.spec.tsx` 验证。
 
 ## 状态、存储与一致性

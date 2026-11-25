@@ -118,6 +118,18 @@ it("reconnects in place without minting a new subscription address", async () =>
   expect(a.useResource.mock.calls.at(-1)).toEqual(first);
 });
 
+it("labels the region action visibly and exposes whether selection mode is active", () => {
+  const a = fixture();
+  render(<PreviewTab {...a.props} />);
+  const button = screen.getByRole("button", { name: "Ask about a region" });
+  expect(button.textContent).toBe("Ask about a region");
+  expect(button.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(button);
+  expect(button.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(button);
+  expect(button.getAttribute("aria-pressed")).toBe("false");
+});
+
 it("drops a hidden tab on close and ignores the result of its pending refresh", async () => {
   const a = fixture();
   const pending = Promise.withResolvers<{
