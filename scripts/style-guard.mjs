@@ -277,6 +277,34 @@ export function unknownTokenViolations(source, palette) {
 }
 
 /**
+ * Feature stylesheets consume published tokens; only the host's elevation
+ * stroke hook may be rebound here. Token definitions belong to the theme.
+ * @param source - one stylesheet: its repo-relative path and its source text.
+ * @returns the declarations that shadow the theme's tokens.
+ */
+export function localTokenViolations(source) {
+  const css = stripComments(source.css);
+  const violations = [];
+  for (const rule of rulesOf(css)) {
+    for (const { property } of declarationsOf(rule.body)) {
+      if (
+        !property.startsWith("--dsw-") ||
+        property === "--dsw-elevation-stroke-color"
+      )
+        continue;
+      violations.push({
+        file: source.file,
+        line: lineOf(css, rule.at),
+        selector: rule.selector,
+        detail: `${property} is declared in a feature stylesheet`,
+        fix: "consume the published token, or use a feature-owned custom property",
+      });
+    }
+  }
+  return violations;
+}
+
+/**
  * Violations of the typography ladder: a literal size opts out of the scale and
  * out of the reader's font-size axis.
  * @param source - one stylesheet.
@@ -691,6 +719,7 @@ export function unreducedMotionViolations(source) {
 /** Every stylesheet guard, in the order they are reported. */
 export const STYLE_GUARDS = [
   unknownTokenViolations,
+  localTokenViolations,
   bareFontScaleViolations,
   fontWeightViolations,
   literalColorViolations,

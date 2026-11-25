@@ -45,7 +45,7 @@
     "dev": "tsc -p tsconfig.json --watch",
     "dev:client": "node scripts/build-client.mjs --watch",
     "typecheck": "node scripts/harness-state.mjs && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit && tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.client-test.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
-    "test": "node scripts/test-lint.mjs && node scripts/style-tokens.mjs && vitest run",
+    "test": "node scripts/test-lint.mjs && node scripts/style-tokens.mjs && node scripts/style-guard.mjs && vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:docs": "vitest run tests/host/doc-",

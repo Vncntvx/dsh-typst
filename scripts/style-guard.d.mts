@@ -98,6 +98,9 @@ export declare function declarationsOf(body: string): StyleDeclaration[];
 /** Token references that name no published token. */
 export declare const unknownTokenViolations: StyleGuard;
 
+/** Theme token declarations outside the published elevation stroke hook. */
+export declare const localTokenViolations: StyleGuard;
+
 /** Literal `font-size`/`line-height` values off the typography ladder. */
 export declare const bareFontScaleViolations: StyleGuard;
 

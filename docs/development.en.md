@@ -78,7 +78,7 @@ npm install                  # dependencies, and lib/ through prepare
 npm run build                # tsc declarations + the browser bundle
 npm run build:client         # the browser bundle only (required after src/client/** changes)
 npm run typecheck            # the harness pin check + the node, test, client, client-test and scripts tsc
-npm test                     # the test-lint guards + the full vitest suite
+npm test                     # test lint, token and client style guards, and the full Vitest suite
 npm run test:docs            # document pairs, tool contracts, and release checklist
 npm run format               # prettier --write; verify with format:check
 ```
@@ -96,6 +96,8 @@ npm run tokens:write         # refresh the design token snapshot after a harness
 `harness:check` reports **problems**, `deps:check` reports **work to do**: the first one failing blocks the release; the second one lists direct dependencies that are not in the registry yet and still need handling.
 
 `tokens:write` reads the installed pinned `@deepseek-ai/dsh-client-ui-theme` by default (the same version as the manifest pin); `DSH_THEME_DIR` only points at another theme checkout explicitly, and a missing path fails outright. A sibling `../deepseek-harness` theme whose version differs from the pin is skipped, so the snapshot records only the palette the plugin is pinned to.
+
+Use the installed, pinned `@deepseek-ai/dsh-client-ui-primitives` as the reference for component styling and interaction. When comparing another version, trace the difference to the host component or the plugin.
 
 ### Pin upgrade checklist
 

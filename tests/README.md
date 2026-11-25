@@ -110,7 +110,7 @@ It discovers every file under `docs/**` plus both READMEs, registers the tools w
 ## Validation
 
 - Iterating: `npx vitest run <spec>`.
-- Before a commit: `npm test` (guards + cases).
+- Before a commit, run `npm test` for test lint, the token snapshot, client styles and the full suite.
 - Release-bound: `npm run release:check`.
 - The session spec spawns a real process and is the slowest lane; it is the first thing to suspect when a run is slow, and the first thing to run alone when a failure looks like a timing artifact.
 

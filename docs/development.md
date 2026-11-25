@@ -78,7 +78,7 @@ npm install                  # 依赖安装，同时通过 prepare 构建 lib/
 npm run build                # tsc 声明 + 浏览器 bundle
 npm run build:client         # 只构建浏览器 bundle（改过 src/client/** 后必跑）
 npm run typecheck            # harness 引脚检查 + node/test/client/client-test/scripts 五套 tsc
-npm test                     # 测试规范守卫 + 全部 vitest 用例
+npm test                     # 测试规范、令牌快照和客户端样式守卫 + 全部 Vitest 用例
 npm run test:docs            # 文档成对、工具契约与发布清单检查
 npm run format               # prettier --write；用 format:check 校验
 ```
@@ -96,6 +96,8 @@ npm run tokens:write         # harness 升级后刷新设计令牌快照
 `harness:check` 报的是**问题**，`deps:check` 报的是**待办**：前者失败会挡住发布；后者列出尚未进入 registry 的依赖，需要处理。
 
 `tokens:write` 默认读取已安装的 pinned `@deepseek-ai/dsh-client-ui-theme`（与 manifest pin 同版）；`DSH_THEME_DIR` 只用于显式指向另一份主题检出，路径不存在会直接失败。sibling `../deepseek-harness` 的主题版本与 pin 不同时会被跳过，快照因此只记录插件锁定的调色板。
+
+组件样式和交互以已安装、与 pin 同版的 `@deepseek-ai/dsh-client-ui-primitives` 为准；比对其它版本时，区分差异来自宿主组件还是插件。
 
 ### pin 升级复核清单
 
