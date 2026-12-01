@@ -5,11 +5,10 @@ import {
   registerTypstResource,
   sessionIdOf,
 } from "../../src/client/provider.js";
-import { frame } from "./helpers/frame.js";
 
 it("reconnects a dropped stream in place and reports a run of failures", async () => {
   let provider: ResourceProvider<"typst"> | undefined;
-  let statusCalls = 0;
+  let watchCalls = 0;
   const ctx = {
     effect: (callback: () => void) => callback(),
     resources: {
@@ -19,11 +18,8 @@ it("reconnects a dropped stream in place and reports a run of failures", async (
     },
     remote: {
       typst: {
-        status: async () => {
-          statusCalls++;
-          return { ok: true, value: frame() };
-        },
         watch: async function* () {
+          watchCalls++;
           throw new Error("Disconnected");
         },
       },
@@ -37,16 +33,14 @@ it("reconnects a dropped stream in place and reports a run of failures", async (
     { signal: controller.signal },
   )) {
     values.push(value);
-    if (values.length >= 4) {
-      controller.abort();
-      break;
-    }
+    controller.abort();
+    break;
   }
   expect(sessionIdOf("dsh-resource://typst/state/session?subscription=2")).toBe(
     "session",
   );
-  expect(values[0].ok).toBe(true);
-  expect(values.at(-1)).toMatchObject({
+  expect(values).toHaveLength(1);
+  expect(values[0]).toMatchObject({
     ok: false,
     error: {
       code: "typst/watch-failed",
@@ -54,6 +48,7 @@ it("reconnects a dropped stream in place and reports a run of failures", async (
       details: { code: "TYPST_WATCH_FAILED" },
     },
   });
-  // The same resource address retried; no new subscription was minted.
-  expect(statusCalls).toBeGreaterThan(1);
+  // Three dropped streams in a row reach the reporting threshold; the same
+  // resource address retried, so no new subscription was minted.
+  expect(watchCalls).toBeGreaterThanOrEqual(3);
 });

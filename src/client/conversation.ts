@@ -133,8 +133,7 @@ export function createFeedbackBridge(
               accepted: acceptedSignal.promise,
               discard: () => {
                 previews.forEach((url) => URL.revokeObjectURL(url));
-                // Test doubles and older handles may omit abandon.
-                (submission as { abandon?: () => void }).abandon?.();
+                submission.abandon();
               },
             };
             attempts.set(draft.id, attempt);

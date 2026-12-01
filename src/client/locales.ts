@@ -8,7 +8,7 @@
 
 export const NS = "typst";
 
-declare module "@deepseek-ai/dsh-client-ui-slots" {
+declare module "@deepseek-ai/dsh-client-ui-slots/client" {
   interface LocaleNamespaceMap {
     /** Typst panel copy. */
     typst: TypstLocaleKey;
@@ -85,6 +85,7 @@ export const en = {
   "page.label": "Page",
   "render.loading": "Rendering pages…",
   "render.empty": "No page images were returned.",
+  "render.imageFailed": "Page image could not be loaded.",
   "page.previous": "Previous page",
   "page.next": "Next page",
   "reader.mode": "Reading mode",
@@ -240,6 +241,7 @@ export const zh: Dict = {
   "page.label": "页码",
   "render.loading": "正在渲染页面…",
   "render.empty": "没有返回页面图像。",
+  "render.imageFailed": "页面图像加载失败。",
   "page.previous": "上一页",
   "page.next": "下一页",
   "reader.mode": "阅读模式",

@@ -12,12 +12,13 @@ import type {
   RemoteResult,
   RemoteFailure,
 } from "@deepseek-ai/dsh-typert-protocol";
-import { remoteErrorOf } from "@deepseek-ai/dsh-typert-protocol";
+import { RemoteError, remoteErrorOf } from "@deepseek-ai/dsh-typert-protocol";
 import { TYPST_STATE_ADDRESS_PREFIX, type TypstNamespace } from "./remote.js";
 import { errorText } from "./types.js";
 
 /** Failures that mean reconnecting cannot help. */
 const TERMINAL = new Set([
+  "typst/invalid-argument",
   "gateway/bad-request",
   "gateway/lookup-not-found",
   "gateway/unauthorized",
@@ -29,12 +30,9 @@ const TERMINAL = new Set([
 function panelFailure(error: unknown): RemoteFailure {
   const remote = remoteErrorOf(error);
   if (remote !== undefined) return remote;
-  return Object.assign(new Error(errorText(error)), {
-    name: "RemoteError",
-    code: "typst/watch-failed",
-    details: { code: "TYPST_WATCH_FAILED" },
-    isDSHRemoteError: true as const,
-  }) as unknown as RemoteFailure;
+  return new RemoteError("typst/watch-failed", errorText(error), {
+    code: "TYPST_WATCH_FAILED",
+  });
 }
 
 /** Sleep, resolving early when the resource subscription aborts. */
@@ -72,11 +70,11 @@ export function registerTypstResource(ctx: Context): void {
           if (sessionId === undefined) {
             yield {
               ok: false,
-              error: {
-                code: "gateway/bad-request",
-                message: `Malformed typst state address: ${address}`,
-                details: {},
-              },
+              error: new RemoteError(
+                "typst/invalid-argument",
+                `Malformed typst state address: ${address}`,
+                { code: "TYPST_INVALID_ARGUMENT" },
+              ),
             } as RemoteResult<never>;
             return;
           }
@@ -84,15 +82,6 @@ export function registerTypstResource(ctx: Context): void {
           let failures = 0;
           while (!signal.aborted) {
             try {
-              const first = await remote.status(sessionId, signal);
-              if (!first.ok) {
-                if (TERMINAL.has(first.error.code)) {
-                  yield first;
-                  return;
-                }
-                throw first.error;
-              }
-              yield first;
               for await (const frame of remote.watch(sessionId, signal)) {
                 failures = 0;
                 yield { ok: true, value: frame };

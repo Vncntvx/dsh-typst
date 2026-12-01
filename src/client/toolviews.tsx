@@ -12,7 +12,7 @@ import type {} from "@deepseek-ai/dsh-client-ui-tool/client";
 import type {
   PropsLocale,
   PropsRuntime,
-} from "@deepseek-ai/dsh-client-ui-slots";
+} from "@deepseek-ai/dsh-client-ui-slots/client";
 import { NS } from "./locales.js";
 import styles from "./preview.module.css";
 
@@ -89,17 +89,27 @@ export function RenderPagesToolView(
   const meta = renderMeta(props.block);
   const images = meta?.images ?? [];
   const [urls, setUrls] = useState<Record<number, string>>({});
+  const [failed, setFailed] = useState<Record<number, boolean>>({});
   useEffect(() => {
     let cancelled = false;
     for (const image of images) {
-      void props
-        .loadImage(image.attachment)
-        .then((url) => {
+      void props.loadImage(image.attachment).then(
+        (url) => {
           if (!cancelled) {
             setUrls((previous) => ({ ...previous, [image.page]: url }));
+            setFailed((previous) =>
+              previous[image.page] === true
+                ? { ...previous, [image.page]: false }
+                : previous,
+            );
           }
-        })
-        .catch(() => undefined);
+        },
+        () => {
+          if (!cancelled) {
+            setFailed((previous) => ({ ...previous, [image.page]: true }));
+          }
+        },
+      );
     }
     return () => {
       cancelled = true;
@@ -120,6 +130,13 @@ export function RenderPagesToolView(
     { className: styles.renderGrid },
     images.map((image) => {
       const url = urls[image.page];
+      if (failed[image.page] === true) {
+        return createElement(
+          "div",
+          { key: image.page, className: styles.renderImage },
+          props.t("render.imageFailed"),
+        );
+      }
       return url === undefined
         ? createElement(
             "div",
