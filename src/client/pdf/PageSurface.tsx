@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@deepseek-ai/dsh-client-ui-primitives";
+import { Button } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { HighlightView, SnapshotView } from "../../contract.js";
 import type { LoadedPreview } from "./use-preview.js";
 import { preparePage, captureRegion, type PreparedPage } from "./page.js";

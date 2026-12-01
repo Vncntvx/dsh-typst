@@ -7,9 +7,21 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { createPortal } from "react-dom";
+import type { ComponentProps } from "react";
 import { en } from "../../src/client/locales.js";
 import { frame } from "./helpers/frame.js";
-import { MainFileMenu } from "../../src/client/MainFileMenu.js";
+import {
+  MainFileMenu,
+  type DocumentPortal,
+} from "../../src/client/MainFileMenu.js";
+
+const Portal: DocumentPortal = ({ children }) =>
+  createPortal(children, document.body);
+
+function Menu(props: Omit<ComponentProps<typeof MainFileMenu>, "Portal">) {
+  return <MainFileMenu {...props} Portal={Portal} />;
+}
 
 afterEach(() => {
   cleanup();
@@ -21,7 +33,7 @@ it("opens the menu card, filters rows and picks a file", async () => {
   const discover = vi.fn(async () => ({ ok: true as const }));
   const value = frame();
   render(
-    <MainFileMenu
+    <Menu
       frame={value}
       remote={{ setMain, discover } as never}
       sessionId="session"
@@ -42,7 +54,7 @@ it("opens the menu card, filters rows and picks a file", async () => {
 
 it("anchors the portaled card to the trigger through a CSS anchor name", () => {
   render(
-    <MainFileMenu
+    <Menu
       frame={frame()}
       remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
       sessionId="session"
@@ -62,7 +74,7 @@ it("anchors the portaled card to the trigger through a CSS anchor name", () => {
 
 it("does not show a defensive recompile notice in the card", () => {
   render(
-    <MainFileMenu
+    <Menu
       frame={frame()}
       remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
       sessionId="session"
@@ -76,7 +88,7 @@ it("does not show a defensive recompile notice in the card", () => {
 it("keeps form controls outside the menu role and leaves editing keys alone", () => {
   const value = frame();
   render(
-    <MainFileMenu
+    <Menu
       frame={value}
       remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
       sessionId="session"
@@ -104,7 +116,7 @@ it("keeps form controls outside the menu role and leaves editing keys alone", ()
 it("moves focus between candidate rows from the list's own key handler", () => {
   const value = frame();
   render(
-    <MainFileMenu
+    <Menu
       frame={value}
       remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
       sessionId="session"
@@ -122,7 +134,7 @@ it("moves focus between candidate rows from the list's own key handler", () => {
 
 it("focuses search on open and returns focus on Escape", () => {
   render(
-    <MainFileMenu
+    <Menu
       frame={frame()}
       remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
       sessionId="session"
@@ -143,7 +155,7 @@ it("dismisses when focus leaves and keeps outside focus after a pending pick", a
   const setMain = vi.fn(() => result.promise);
   render(
     <>
-      <MainFileMenu
+      <Menu
         frame={frame()}
         remote={{ setMain, discover: vi.fn() } as never}
         sessionId="session"

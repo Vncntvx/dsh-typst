@@ -1,7 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { createPortal } from "react-dom";
 import {
   Button,
   Checkbox,
@@ -13,13 +12,19 @@ import {
   MenuItemButton,
   MenuSurface,
   useDismissOnOutsidePointer,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
+import type { GlobalStandardProps } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type { TypstStateFrame } from "../contract.js";
 import type { TypstNamespace } from "./remote.js";
 import { groupCandidates } from "./candidates.js";
 import type { Translate } from "./types.js";
 import { errorText } from "./types.js";
 import styles from "./preview.module.css";
+
+/** The application-document portal supplied by the tab slot. */
+export type DocumentPortal = ReturnType<
+  GlobalStandardProps["useDocumentPortal"]
+>;
 
 /**
  * The panel header's main-file picker. The card is the harness `MenuSurface`
@@ -34,11 +39,13 @@ export function MainFileMenu({
   remote,
   sessionId,
   t,
+  Portal,
 }: {
   frame: TypstStateFrame;
   remote: TypstNamespace;
   sessionId: string;
   t: Translate;
+  Portal: DocumentPortal;
 }) {
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(""),
@@ -73,21 +80,21 @@ export function MainFileMenu({
   useDismissOnOutsidePointer(rootRef, open, setOpen, cardRef);
   useEffect(() => {
     if (!open) return;
+    const root = rootRef.current;
+    const card = cardRef.current;
+    if (root === null || card === null) return;
+    const doc = root.ownerDocument;
+    const win = doc.defaultView;
     const close = (): void => setOpen(false);
     const onFocus = (event: FocusEvent): void => {
-      const target = event.target;
-      if (
-        target instanceof Node &&
-        !rootRef.current?.contains(target) &&
-        !cardRef.current?.contains(target)
-      )
-        close();
+      const path = event.composedPath();
+      if (!path.includes(root) && !path.includes(card)) close();
     };
-    document.addEventListener("focusin", onFocus);
-    window.addEventListener("blur", close);
+    doc.addEventListener("focusin", onFocus);
+    win?.addEventListener("blur", close);
     return () => {
-      document.removeEventListener("focusin", onFocus);
-      window.removeEventListener("blur", close);
+      doc.removeEventListener("focusin", onFocus);
+      win?.removeEventListener("blur", close);
     };
   }, [open]);
 
@@ -122,7 +129,9 @@ export function MainFileMenu({
       const result = await remote.setMain(sessionId as never, candidate);
       if (!result.ok) throw new Error(result.error.message);
       if (id === request.current && card === cardRef.current) {
-        if (card?.contains(document.activeElement)) triggerRef.current?.focus();
+        const doc = card?.ownerDocument;
+        if (doc?.activeElement && card?.contains(doc.activeElement))
+          triggerRef.current?.focus();
         setOpen(false);
       }
     } catch (failure) {
@@ -170,7 +179,9 @@ export function MainFileMenu({
     ];
     if (items.length === 0) return;
     event.preventDefault();
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const index = items.indexOf(
+      event.currentTarget.ownerDocument.activeElement as HTMLButtonElement,
+    );
     const next =
       event.key === "Home"
         ? 0
@@ -232,8 +243,8 @@ export function MainFileMenu({
           className={styles.mainFileChevron}
         />
       </Button>
-      {open &&
-        createPortal(
+      {open && (
+        <Portal>
           <MenuSurface
             ref={cardRef}
             id={cardId}
@@ -349,9 +360,9 @@ export function MainFileMenu({
                 </details>
               )}
             </div>
-          </MenuSurface>,
-          document.body,
-        )}
+          </MenuSurface>
+        </Portal>
+      )}
     </div>
   );
 }

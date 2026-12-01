@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { Button, Checkbox, Tag } from "@deepseek-ai/dsh-client-ui-primitives";
+import {
+  Button,
+  Checkbox,
+  Tag,
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { LinkButton } from "./LinkButton.js";
 import type { DiagnosticView, TypstStateFrame } from "../contract.js";
 import type { Translate } from "./types.js";

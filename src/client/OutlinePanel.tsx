@@ -2,7 +2,7 @@ import {
   Button,
   IconChevronDownOutlineRegular,
   IconChevronRightOutlineRegular,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { IconButton } from "./IconButton.js";
 import type { OutlineEntry } from "./pdf/outline.js";
 import type { Translate } from "./types.js";

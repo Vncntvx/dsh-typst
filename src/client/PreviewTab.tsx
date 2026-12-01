@@ -8,13 +8,13 @@ import {
   Tag,
   type TagTone,
   Tooltip,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type {
   PropsRuntime,
   InjectFace,
   PropsLocale,
   PropsStore,
-} from "@deepseek-ai/dsh-client-ui-slots";
+} from "@deepseek-ai/dsh-client-ui-slots/client";
 import type {} from "@deepseek-ai/dsh-client-ui-session/client";
 import type { TypstStateFrame } from "../contract.js";
 import { typstStateAddress, type TypstNamespace } from "./remote.js";
@@ -80,7 +80,9 @@ export function PreviewTab({
   actions,
   useResource,
   useTabInfo,
+  useDocumentPortal,
 }: PreviewTabProps) {
+  const Portal = useDocumentPortal();
   const resource = useResource<"typst">(typstStateAddress(sessionId as never));
   const lastFrame = useRef<{
     sessionId: string;
@@ -416,6 +418,7 @@ export function PreviewTab({
               remote={remote}
               sessionId={sessionId}
               t={t}
+              Portal={Portal}
             />
           )}
         </div>

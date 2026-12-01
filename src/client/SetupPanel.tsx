@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@deepseek-ai/dsh-client-ui-primitives";
+import { Button } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { TypstStateFrame } from "../contract.js";
 import type { TypstNamespace } from "./remote.js";
 import { installCommandFor } from "./setup-commands.js";

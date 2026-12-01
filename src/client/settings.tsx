@@ -19,7 +19,7 @@ import type {
   InjectFace,
   PropsLocale,
   PropsRuntime,
-} from "@deepseek-ai/dsh-client-ui-slots";
+} from "@deepseek-ai/dsh-client-ui-slots/client";
 import {
   SettingsForm,
   SettingsFormModel,
@@ -31,7 +31,7 @@ import {
   type SettingsFormLabels,
   type SettingsFormScope,
   type SettingsFormShell,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { TYPST_DIRECTORY_NAME } from "../constants.js";
 
 /** The four fields the page renders, in display order. */

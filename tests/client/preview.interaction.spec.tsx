@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../src/client/locales.js";
 import { frame } from "./helpers/frame.js";
@@ -67,6 +68,9 @@ function fixture() {
       restart: vi.fn(async () => ({ ok: true, value })),
     },
     useResource,
+    useDocumentPortal:
+      () =>
+      ({ children }: { children: ReactNode }) => <>{children}</>,
     useTabInfo: () => ({
       tab: {
         id: "tab",

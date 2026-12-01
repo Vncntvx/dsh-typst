@@ -14,7 +14,7 @@ import {
   IconChevronRightOutlineRegular,
   IconCodeOutlineRegular,
   ZoomControls,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { TypstStateFrame, HighlightView } from "../../contract.js";
 import type { TypstNamespace } from "../remote.js";
 import type { OutlineEntry } from "./outline.js";
@@ -376,11 +376,13 @@ export const Reader = forwardRef<
     [loaded, capture, move, box, onHistory],
   );
   const selectText = (): void => {
-    const selection = window.getSelection();
-    if (!selection || selection.isCollapsed || !stage) return;
+    if (!stage) return;
+    const doc = stage.ownerDocument;
+    const selection = doc.defaultView?.getSelection();
+    if (!selection || selection.isCollapsed) return;
     const element = (node: Node | null): HTMLElement | null =>
-      node instanceof Element
-        ? node.closest("[data-page-index]")
+      node !== null && node.nodeType === 1
+        ? (node as Element).closest("[data-page-index]")
         : (node?.parentElement?.closest("[data-page-index]") ?? null);
     const first = element(selection.anchorNode),
       last = element(selection.focusNode);
@@ -400,12 +402,15 @@ export const Reader = forwardRef<
     if (text) onText(text, Math.min(a, b) + 1, Math.max(a, b) + 1);
   };
   useEffect(() => {
+    const doc = stage?.ownerDocument;
+    if (doc === undefined) return;
+    const win = doc.defaultView;
     const listener = (): void => {
-      if (window.getSelection()?.isCollapsed) setPinned(new Set());
+      if (win?.getSelection()?.isCollapsed) setPinned(new Set());
     };
-    document.addEventListener("selectionchange", listener);
-    return () => document.removeEventListener("selectionchange", listener);
-  }, []);
+    doc.addEventListener("selectionchange", listener);
+    return () => doc.removeEventListener("selectionchange", listener);
+  }, [stage]);
   const pages = loaded?.document.numPages ?? 0;
   const old =
     loaded &&

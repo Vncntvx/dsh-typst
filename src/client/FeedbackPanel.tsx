@@ -1,4 +1,4 @@
-import { Button } from "@deepseek-ai/dsh-client-ui-primitives";
+import { Button } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { memo, useRef } from "react";
 import type { BakedActions } from "@deepseek-ai/dsh-client-store";
 import type { SnapshotView, TypstStateFrame } from "../contract.js";

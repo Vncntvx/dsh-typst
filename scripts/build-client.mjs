@@ -2,11 +2,14 @@
  * Build the browser client bundle with esbuild.
  *
  * Emits `lib/client.js` in the harness's loader-handoff format: the bundle is
- * a CJS closure registered through `window.__ModuleLoader__.load({ id,
- * factory })`, with platform modules (react, the harness UI primitives)
- * resolved at runtime by the loader's module-table require instead of being
- * inlined. This mirrors what the harness's tsdown preset produces for its own
- * client packages; esbuild keeps the third-party toolchain to one dependency.
+ * a CJS closure registered through
+ * `window.__ModuleLoader__.load({ id, factory, meta })`, with platform modules
+ * (react, the harness UI primitives) resolved at runtime by the loader's
+ * module-table require instead of being inlined. The `meta` factory is a
+ * build-time literal carrying the package's stylesheets, so the shell's
+ * renderer installs them; this mirrors what the harness's tsdown preset
+ * produces for its own client packages, while esbuild keeps the third-party
+ * toolchain to one dependency.
  *
  * The client graph is policed by **runtime authority**, not by post-hoc string
  * matching on the artifact:
@@ -33,7 +36,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -138,12 +141,17 @@ export const CLIENT_EXTERNALS = [
   "@deepseek-ai/dsh-client-ui-primitives",
   "@deepseek-ai/dsh-client-ui-dockkit",
 ];
-const EXTERNALS = CLIENT_EXTERNALS;
+const EXTERNALS = [
+  ...CLIENT_EXTERNALS,
+  ...CLIENT_EXTERNALS.filter((specifier) =>
+    specifier.startsWith("@deepseek-ai/"),
+  ).map((specifier) => `${specifier}/client`),
+];
 
 /**
  * Harness inline-safety lives in `client-graph-authority.mjs`
  * (`INLINE_SAFE` / `GENERATED_REMOTE` / `VENDORED_LIBRARY`), the counterpart of
- * `packages/client/tsdown.client.ts` at dsh-v0.2.2-rc.5. The three patterns are
+ * `packages/client/tsdown.client.ts` at dsh-v0.2.3-alpha.3. The three patterns are
  * a verbatim copy of that file's constants: after a harness bump, diff the
  * upstream file and mirror the change here rather than editing from memory.
  * Packages the host half owns also live there: resolve-time and metafile
@@ -281,6 +289,34 @@ export function verifyBundle(bundlePath = join(root, "lib/client.js")) {
   ) {
     throw new Error("client bundle must export the apply/inject plugin face");
   }
+  // The loader installs package styles from the registration's deferred meta
+  // factory.
+  if (handoff.meta !== undefined) {
+    if (typeof handoff.meta !== "function") {
+      throw new Error("client bundle meta is not a factory");
+    }
+    const meta = handoff.meta();
+    if (meta === null || typeof meta !== "object") {
+      throw new Error("client bundle meta factory did not return an object");
+    }
+    const stylesheets = meta.stylesheets;
+    if (stylesheets === undefined) {
+      throw new Error("client bundle meta carries no stylesheets");
+    }
+    for (const [path, sheet] of Object.entries(stylesheets)) {
+      if (
+        sheet === null ||
+        typeof sheet !== "object" ||
+        typeof sheet.text !== "function"
+      ) {
+        throw new Error(`client bundle stylesheet ${path} has no text factory`);
+      }
+      const text = sheet.text({ asset: (reference) => reference });
+      if (typeof text !== "string") {
+        throw new Error(`client bundle stylesheet ${path} is not a string`);
+      }
+    }
+  }
   // Secondary artifact markers: the graph allowlist is the primary authority;
   // this catches host-schema runtime text that somehow shipped without a
   // graph-visible module edge (e.g. pasted zod code under src/client).
@@ -299,52 +335,80 @@ export function verifyBundle(bundlePath = join(root, "lib/client.js")) {
   );
 }
 
-/** Inline `.module.css` files as scoped style injections (mirrors the harness
- *  tsdown preset's CSS handling; the loader executes the bundle as a classic
- *  script, so each module injects its own style tag with a per-module id). */
-const cssModulesPlugin = {
-  name: "css-modules",
-  setup(build) {
-    build.onLoad({ filter: /\.module\.css$/ }, (args) => {
-      const source = readFileSync(args.path, "utf8");
-      const { code, exports: classMap } = transformCss({
-        filename: args.path,
-        code: Buffer.from(source),
-        cssModules: true,
-        minify: true,
+/** The registration marker the build replaces with the materialized meta factory. */
+const META_MARKER = 'meta: "__DSH_TYPST_META__"';
+
+/** Inline `.module.css` files as scoped class maps and collect their text for
+ *  the loader's `meta` registration. The harness's tsdown preset emits the
+ *  same `meta: () => ({ stylesheets: { path: { text } } })` shape, and the
+ *  shell's renderer installs those styles. */
+function createCssModulesPlugin(styles) {
+  return {
+    name: "css-modules",
+    setup(build) {
+      build.onLoad({ filter: /\.module\.css$/ }, (args) => {
+        const source = readFileSync(args.path, "utf8");
+        const { code, exports: classMap } = transformCss({
+          filename: args.path,
+          code: Buffer.from(source),
+          cssModules: true,
+          minify: true,
+        });
+        const names = {};
+        for (const [original, info] of Object.entries(classMap))
+          names[original] = info.name;
+        // Path-relative key: basename alone collides when two directories
+        // ship the same module filename (e.g. `fields.module.css`).
+        const key = relative(root, args.path).split("\\").join("/");
+        styles.set(key, code.toString("utf8"));
+        return {
+          contents: `export default ${JSON.stringify(names)};`,
+          loader: "js",
+        };
       });
-      const names = {};
-      for (const [original, info] of Object.entries(classMap))
-        names[original] = info.name;
-      // Path-relative id: basename alone collides when two directories
-      // ship the same module filename (e.g. `fields.module.css`).
-      const id = `${PLUGIN_ID}/${relative(root, args.path).split("\\").join("/")}`;
-      const style = code
-        .toString("utf8")
-        .replaceAll("\\", "\\\\")
-        .replaceAll("`", "\\`")
-        .replaceAll("${", "\\${");
-      const contents = [
-        "const style = `" + style + "`;",
-        `if (typeof document !== 'undefined' && !document.querySelector('style[data-plugin-css="${id}"]')) {`,
-        "  const tag = document.createElement('style');",
-        `  tag.setAttribute('data-plugin-css', ${JSON.stringify(id)});`,
-        "  tag.textContent = style;",
-        "  document.head.appendChild(tag);",
-        "}",
-        `export default ${JSON.stringify(names)};`,
-      ].join("\n");
-      return { contents, loader: "js" };
-    });
-  },
-};
+    },
+  };
+}
+
+/** Replace the registration marker with the collected stylesheet metadata. */
+function createClientMetaPlugin(styles) {
+  return {
+    name: "client-meta-registration",
+    setup(build) {
+      build.onEnd((result) => {
+        if (result.errors.length > 0) return;
+        const bundlePath = join(root, "lib/client.js");
+        const source = readFileSync(bundlePath, "utf8");
+        if (!source.includes(META_MARKER)) {
+          return {
+            errors: [
+              { text: "client bundle is missing the meta registration marker" },
+            ],
+          };
+        }
+        const entries = [...styles]
+          .map(
+            ([path, css]) =>
+              `${JSON.stringify(path)}: { text: (context) => ${JSON.stringify(css)} }`,
+          )
+          .join(", ");
+        const replacement =
+          styles.size === 0
+            ? "meta: undefined"
+            : `meta: () => ({ stylesheets: { ${entries} } })`;
+        writeFileSync(bundlePath, source.replace(META_MARKER, replacement));
+        return undefined;
+      });
+    },
+  };
+}
 
 /** Virtualizes the pdf.js worker source as a string export: the harness's
  *  document preview imports `pdfjs-dist/build/pdf.worker.min.mjs?raw` under
  *  rolldown, and esbuild has no `?raw` loader, so the same specifier is
  *  served here — the runtime starts its Worker from a Blob URL of this
  *  source (scripts parity with `packages/client/ui-sidebar-documentpreview/
- *  tsdown.config.ts` at dsh-v0.2.2-rc.5). */
+ *  tsdown.config.ts` at dsh-v0.2.3-alpha.3). */
 const pdfWorkerSourcePlugin = {
   name: "pdf-worker-source",
   setup(build) {
@@ -393,11 +457,13 @@ const artifactVerifyPlugin = {
  * unless `verify: false`).
  */
 export function clientBuildPlugins({ verify = true } = {}) {
+  const styles = new Map();
   return [
     harnessPurityPlugin,
     createClientAuthorityPlugin(),
-    cssModulesPlugin,
+    createCssModulesPlugin(styles),
     pdfWorkerSourcePlugin,
+    createClientMetaPlugin(styles),
     ...(verify ? [artifactVerifyPlugin] : []),
   ];
 }
@@ -445,7 +511,7 @@ const options = {
     js: `window.__ModuleLoader__.load({ id: ${JSON.stringify(PLUGIN_ID)}, factory: (require) => { var module = { exports: {} }; var exports = module.exports;`,
   },
   footer: {
-    js: "return module.exports; } });",
+    js: `return module.exports; }, ${META_MARKER} });`,
   },
 };
 

@@ -3,7 +3,7 @@
  * `currentColor`, sized by the guide capsule that draws it.
  */
 import type { ReactNode } from "react";
-import type { IconProps } from "@deepseek-ai/dsh-client-ui-primitives";
+import type { IconProps } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 /** Draw the Typst mark at the requested size. */
 export function TypstGlyph({ size = 16, className }: IconProps): ReactNode {

@@ -103,7 +103,7 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
   }
 }
 
-declare module "@deepseek-ai/dsh-client-ui-slots" {
+declare module "@deepseek-ai/dsh-client-ui-slots/client" {
   // The panel reads the live state through one resource.
   interface ResourceProtocolMap {
     /** The Typst workbench state frame of one workspace (the panel's data). */
