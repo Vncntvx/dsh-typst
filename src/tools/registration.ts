@@ -29,6 +29,7 @@ import {
 } from "../errors.js";
 import type { TypstWorkbenchService } from "../service.js";
 import { WorkspaceSession } from "../workspace/session.js";
+import { diagnosticSchema } from "../wire-schemas.js";
 import {
   compileSummary,
   countOf,
@@ -393,9 +394,21 @@ function typstCheckTool(ctx: Context, service: TypstWorkbenchService) {
         additionalProperties: false,
       },
       render: (_args, value) => {
-        const diagnostics = Array.isArray(value.diagnostics)
-          ? (value.diagnostics as unknown as DiagnosticView[])
-          : [];
+        const diagnostics: DiagnosticView[] = [];
+        if (Array.isArray(value.diagnostics)) {
+          for (const entry of value.diagnostics) {
+            const parsed = diagnosticSchema.safeParse(entry);
+            if (!parsed.success) {
+              return [
+                {
+                  type: "text",
+                  text: `${value.summary}\n\nInvalid diagnostic payload: ${parsed.error.message}`,
+                },
+              ];
+            }
+            diagnostics.push(parsed.data);
+          }
+        }
         const body =
           diagnostics.length > 0 ? `\n\n${diagnosticsText(diagnostics)}` : "";
         return [{ type: "text", text: `${value.summary}${body}` }];
@@ -433,6 +446,32 @@ function typstCheckTool(ctx: Context, service: TypstWorkbenchService) {
 // ---------------------------------------------------------------------------
 // typst_render_pages
 // ---------------------------------------------------------------------------
+
+/** Narrow the canonical render value before the model-facing image blocks. */
+function renderImagesOf(
+  value: unknown,
+): { page: number; attachment: ImageAttachmentRef }[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const images: { page: number; attachment: ImageAttachmentRef }[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "object" || entry === null) return undefined;
+    const page = (entry as { page?: unknown }).page;
+    const attachment = (entry as { attachment?: unknown }).attachment;
+    if (typeof page !== "number" || !Number.isInteger(page)) return undefined;
+    if (typeof attachment !== "object" || attachment === null) return undefined;
+    const record = attachment as Record<string, unknown>;
+    if (
+      typeof record.attachmentId !== "string" ||
+      typeof record.mediaType !== "string" ||
+      typeof record.bytes !== "number" ||
+      typeof record.width !== "number" ||
+      typeof record.height !== "number"
+    )
+      return undefined;
+    images.push({ page, attachment: attachment as ImageAttachmentRef });
+  }
+  return images;
+}
 
 function typstRenderPagesTool(ctx: Context, service: TypstWorkbenchService) {
   return defineTool({
@@ -497,14 +536,19 @@ function typstRenderPagesTool(ctx: Context, service: TypstWorkbenchService) {
         additionalProperties: false,
       },
       render: (_args, value) => {
-        const images = value.images;
+        const images = renderImagesOf(value.images);
+        if (images === undefined) {
+          return [
+            { type: "text", text: "Rendered page attachment is malformed." },
+          ];
+        }
         const rendered = images.map((image) => `page ${image.page}`).join(", ");
         const total = value.total !== undefined ? ` of ${value.total}` : "";
         return [
           { type: "text", text: `Rendered ${rendered}${total}.` },
           ...images.map((image) => ({
             type: "image" as const,
-            attachment: image.attachment as unknown as ImageAttachmentRef,
+            attachment: image.attachment,
           })),
         ];
       },
@@ -689,9 +733,7 @@ function typstShowTool(ctx: Context, service: TypstWorkbenchService) {
         }
       }
       if (session.state().snapshot === null) {
-        await session
-          .settle(LIMITS.checkTimeoutMs, exec.signal)
-          .catch(() => undefined);
+        await session.settle(LIMITS.checkTimeoutMs, exec.signal);
       }
       if (typeof args.page === "number") {
         session.showPage(args.page - 1);

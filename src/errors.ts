@@ -132,9 +132,6 @@ export const TYPST_REMOTE_CODES = {
   [TYPST_UNEXPECTED]: "typst/unexpected",
 } as const satisfies Record<TypstErrorCode, `typst/${string}`>;
 
-/** Every Typert Remote failure code this plugin may emit. */
-export type TypstRemoteCode = (typeof TYPST_REMOTE_CODES)[TypstErrorCode];
-
 /**
  * Rethrow a domain failure across the Typert wire as its own
  * `<domain>/<reason>` code, with the stable domain code in `details`.
