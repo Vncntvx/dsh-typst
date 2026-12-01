@@ -15,6 +15,8 @@ import { Service, type Context } from "@deepseek-ai/cordis";
 // Type-only: the loader `loader/volatile-update` merge for the config reaction.
 import type {} from "@deepseek-ai/cordis-plugin-loader";
 import type {} from "@deepseek-ai/dsh-subprocess";
+import type {} from "@deepseek-ai/dsh-sandbox-policy";
+import type {} from "@deepseek-ai/dsh-working-directory";
 import type { Session } from "@deepseek-ai/dsh-session";
 import { dshCachePath } from "@deepseek-ai/dsh-home-paths";
 import type {} from "@deepseek-ai/dsh-typert-registry";
@@ -43,7 +45,7 @@ declare module "@deepseek-ai/cordis" {
 }
 
 export class TypstWorkbenchService extends Service {
-  static inject = ["tools", "subprocess"];
+  static inject = ["tools", "subprocess", "sandboxPolicy"];
 
   static Config = Config;
 
@@ -79,16 +81,23 @@ export class TypstWorkbenchService extends Service {
     // live Cordis service. Keep the runtime under this service's ownership so
     // it is present for every request and is disposed with the workbench.
     ctx.plugin(TypstRuntime);
-    // The scope lookup resolves the wire SessionId to the workspace root. Its
-    // lookup shape is adapted from `workspaceFileScope` in
-    // `@deepseek-ai/dsh-api-workspace-files`; this plugin does not depend on
-    // that package.
-    ctx.inject(["sessions", "typert"], (scope) => {
+    // The scope lookup resolves the wire SessionId to the live workspace root
+    // through sandboxPolicy, the owner workspaceFileScope also uses. The panel
+    // addresses live Sessions.
+    ctx.inject(["sessions", "typert", "sandboxPolicy"], (scope) => {
       // The last live session for a workspace releases its typst watch; the
       // plugin disposer remains the final fallback for process teardown.
       scope.on("session/disposed", (session) => {
-        this.releaseIfUnused(scope, session).catch((error) =>
+        this.releaseUnreferenced(scope, session).catch((error) =>
           scope.logger.warn(`typst session release failed: ${String(error)}`),
+        );
+      });
+      // A Host move changes the session's workspace root without disposing it;
+      // the old root's watcher is released as soon as no live session uses it.
+      scope.on("session/event", (session, event) => {
+        if (event.type !== "workspace-root/change") return;
+        this.releaseUnreferenced(scope).catch((error) =>
+          scope.logger.warn(`typst workspace release failed: ${String(error)}`),
         );
       });
       scope.effect(
@@ -108,21 +117,11 @@ export class TypstWorkbenchService extends Service {
             wireTypeSymbol: TYPST_SCOPE_WIRE_SYMBOL,
             resolve: (sessionId) => {
               const live = scope.sessions.get(sessionId);
-              const header = live?.header;
-              if (header === undefined) return undefined;
-              // The panel must follow the same current directory the tools use;
-              // header.cwd is the immutable project the session started in.
-              const current =
-                live === undefined
-                  ? undefined
-                  : scope.get("workingDirectory")?.get(live);
+              if (live === undefined) return undefined;
               return {
                 sessionId,
-                workspaceRoot:
-                  current ??
-                  header.cwd ??
-                  scope.get("workingDirectory")?.defaultDirectory ??
-                  process.cwd(),
+                workspaceRoot: scope.sandboxPolicy.resolve({ session: live })
+                  .workspaceRoot,
               };
             },
           }),
@@ -188,28 +187,43 @@ export class TypstWorkbenchService extends Service {
   }
 
   /**
-   * Close a workspace's session once its last live session is gone. The
-   * disposed session is excluded from the live set because the store removes
-   * it before announcing disposal.
+   * Close every workspace session no live session still uses. The disposed
+   * session is excluded from the live set because the store removes it before
+   * announcing disposal; a moved session is included so its new root survives.
    */
-  private async releaseIfUnused(
+  private async releaseUnreferenced(
     scope: Context,
-    disposed: Session,
+    except?: Session,
   ): Promise<void> {
-    const root = await this.canonical(
-      scope.get("workingDirectory")?.get(disposed) ?? disposed.header.cwd,
+    const live = (scope.get("sessions")?.list() ?? []).filter(
+      (session) => session !== except,
     );
-    const live = scope.get("sessions")?.list() ?? [];
-    const roots = await Promise.all(
-      live
-        .filter((session) => session !== disposed)
-        .map((session) =>
-          this.canonical(
-            scope.get("workingDirectory")?.get(session) ?? session.header.cwd,
+    const roots = new Set<string>();
+    for (const session of live) {
+      try {
+        roots.add(
+          await this.canonical(
+            scope.sandboxPolicy.resolve({ session }).workspaceRoot,
           ),
-        ),
-    );
-    if (roots.includes(root)) return;
+        );
+      } catch (error) {
+        scope.logger.warn(
+          `typst workspace root resolution failed: ${String(error)}`,
+        );
+      }
+    }
+    for (const root of [...this.sessions.keys()]) {
+      if (!roots.has(root)) await this.closeRoot(scope, root);
+    }
+  }
+
+  /** Close one workspace session once, sharing the closing promise with new callers. */
+  private async closeRoot(scope: Context, root: string): Promise<void> {
+    const pending = this.closing.get(root);
+    if (pending !== undefined) {
+      await pending;
+      return;
+    }
     const session = this.sessions.get(root);
     if (session === undefined) return;
     this.sessions.delete(root);

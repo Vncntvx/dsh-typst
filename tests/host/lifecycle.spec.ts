@@ -17,6 +17,11 @@ it("closes a workspace session after its last live Session is disposed", async (
   const ctx = new Context();
   ctx.provide("tools", { register: vi.fn(() => () => undefined) } as never);
   ctx.provide("skills", { register: vi.fn(() => () => undefined) } as never);
+  ctx.provide("sandboxPolicy", {
+    resolve: ({ session }: { session?: { header?: { cwd?: string } } }) => ({
+      workspaceRoot: session?.header?.cwd ?? process.cwd(),
+    }),
+  } as never);
   const sessions = await ctx.plugin(SessionStore);
   const subprocess = await ctx.plugin(LocalSubprocessRuntime);
   const typert = await ctx.plugin(TypertRegistry);
@@ -48,6 +53,11 @@ it("waits for a closing workspace before creating its successor", async () => {
   const ctx = new Context();
   ctx.provide("tools", { register: vi.fn(() => () => undefined) } as never);
   ctx.provide("skills", { register: vi.fn(() => () => undefined) } as never);
+  ctx.provide("sandboxPolicy", {
+    resolve: ({ session }: { session?: { header?: { cwd?: string } } }) => ({
+      workspaceRoot: session?.header?.cwd ?? process.cwd(),
+    }),
+  } as never);
   const sessions = await ctx.plugin(SessionStore);
   const subprocess = await ctx.plugin(LocalSubprocessRuntime);
   const typert = await ctx.plugin(TypertRegistry);
@@ -95,6 +105,11 @@ it("keeps a workspace alive while another live Session shares its root", async (
   const ctx = new Context();
   ctx.provide("tools", { register: vi.fn(() => () => undefined) } as never);
   ctx.provide("skills", { register: vi.fn(() => () => undefined) } as never);
+  ctx.provide("sandboxPolicy", {
+    resolve: ({ session }: { session?: { header?: { cwd?: string } } }) => ({
+      workspaceRoot: session?.header?.cwd ?? process.cwd(),
+    }),
+  } as never);
   const sessions = await ctx.plugin(SessionStore);
   const subprocess = await ctx.plugin(LocalSubprocessRuntime);
   const typert = await ctx.plugin(TypertRegistry);

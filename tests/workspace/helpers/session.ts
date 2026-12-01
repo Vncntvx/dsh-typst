@@ -1,7 +1,7 @@
 import { Context } from "@deepseek-ai/cordis";
 import LocalSubprocessRuntime from "@deepseek-ai/dsh-subprocess-local";
 import type { SubprocessRuntime } from "@deepseek-ai/dsh-subprocess";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -67,7 +67,7 @@ export async function sessionFixture(
     settings?: (typst: string) => ResolvedConfig;
   } = {},
 ) {
-  const root = await mkdtemp(join(tmpdir(), "typst-identity-"));
+  const root = await realpath(await mkdtemp(join(tmpdir(), "typst-identity-")));
   const dataDir = join(root, "cache");
   await mkdir(dataDir);
   const wrapper = await fakeTypstWrapper(dataDir);

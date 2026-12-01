@@ -1,10 +1,10 @@
 /**
  * The host Typert Remote runtime for the `typst` namespace: state frames,
  * the live watch stream, preview bytes, file discovery, and source
- * matching, all scoped to the calling Session's workspace through the
- * `typstScope` lookup, adapted from the `workspaceFileScope` lookup shape in
- * `@deepseek-ai/dsh-api-workspace-files` (that package is a reference, not a
- * dependency of this plugin). Host half only.
+ * matching, all scoped to the calling Session's live workspace through the
+ * `typstScope` lookup. The root comes from `ctx.sandboxPolicy`, the same
+ * owner `workspaceFileScope` uses; the lookup serves live Sessions, which are
+ * the panel's wire identities. Host half only.
  * @module dsh-typst/remote
  */
 

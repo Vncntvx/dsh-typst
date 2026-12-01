@@ -13,12 +13,14 @@ import {
 } from "../../src/constants.js";
 import { TypstWorkbenchService } from "../../src/service.js";
 import { TYPST_INVOCATIONS } from "../../src/wire-schemas.js";
+import { provideSandboxPolicy } from "./helpers/sandbox-policy.js";
 
 describe("Typst host composition", () => {
   it("mounts and withdraws the Remote runtime and strict scope lookup with the workbench", async () => {
     const ctx = new Context();
     ctx.provide("tools", { register: vi.fn(() => () => undefined) } as never);
     ctx.provide("skills", { register: vi.fn(() => () => undefined) } as never);
+    provideSandboxPolicy(ctx);
     const sessions = await ctx.plugin(SessionStore);
     const subprocess = await ctx.plugin(LocalSubprocessRuntime);
     const typert = await ctx.plugin(TypertRegistry);
@@ -72,6 +74,7 @@ describe("Typst host composition", () => {
     const ctx = new Context();
     ctx.provide("tools", { register: vi.fn(() => () => undefined) } as never);
     ctx.provide("skills", { register: vi.fn(() => () => undefined) } as never);
+    provideSandboxPolicy(ctx);
     const sessions = await ctx.plugin(SessionStore);
     const subprocess = await ctx.plugin(LocalSubprocessRuntime);
     const typert = await ctx.plugin(TypertRegistry);
@@ -123,6 +126,7 @@ it("readPreview hands the retained snapshot bytes to the wire without copying", 
   const ctx = new Context();
   ctx.provide("tools", { register: vi.fn(() => () => undefined) } as never);
   ctx.provide("skills", { register: vi.fn(() => () => undefined) } as never);
+  provideSandboxPolicy(ctx);
   const sessions = await ctx.plugin(SessionStore);
   const subprocess = await ctx.plugin(LocalSubprocessRuntime);
   const typert = await ctx.plugin(TypertRegistry);
@@ -156,6 +160,7 @@ it("restarts active sessions and leaves idle ones for their first request", asyn
   const ctx = new Context();
   ctx.provide("tools", { register: vi.fn(() => () => undefined) } as never);
   ctx.provide("skills", { register: vi.fn(() => () => undefined) } as never);
+  provideSandboxPolicy(ctx);
   const sessions = await ctx.plugin(SessionStore);
   const subprocess = await ctx.plugin(LocalSubprocessRuntime);
   const typert = await ctx.plugin(TypertRegistry);

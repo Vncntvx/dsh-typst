@@ -5,7 +5,14 @@
  * @module tests/workspace/export-policy-root
  */
 
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  symlink,
+  writeFile,
+  realpath,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -19,7 +26,7 @@ afterEach(async () => {
 });
 
 async function scratchDir(name: string): Promise<string> {
-  const path = await mkdtemp(join(tmpdir(), `typst-${name}-`));
+  const path = await realpath(await mkdtemp(join(tmpdir(), `typst-${name}-`)));
   scratch.push(path);
   return path;
 }
