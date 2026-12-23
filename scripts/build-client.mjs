@@ -151,7 +151,7 @@ const EXTERNALS = [
 /**
  * Harness inline-safety lives in `client-graph-authority.mjs`
  * (`INLINE_SAFE` / `GENERATED_REMOTE` / `VENDORED_LIBRARY`), the counterpart of
- * `packages/client/tsdown.client.ts` at dsh-v0.2.3-alpha.3. The three patterns are
+ * `packages/client/tsdown.client.ts` at dsh-v0.3.0-rc.4. The three patterns are
  * a verbatim copy of that file's constants: after a harness bump, diff the
  * upstream file and mirror the change here rather than editing from memory.
  * Packages the host half owns also live there: resolve-time and metafile
@@ -408,7 +408,7 @@ function createClientMetaPlugin(styles) {
  *  rolldown, and esbuild has no `?raw` loader, so the same specifier is
  *  served here — the runtime starts its Worker from a Blob URL of this
  *  source (scripts parity with `packages/client/ui-sidebar-documentpreview/
- *  tsdown.config.ts` at dsh-v0.2.3-alpha.3). */
+ *  tsdown.config.ts` at dsh-v0.3.0-rc.4). */
 const pdfWorkerSourcePlugin = {
   name: "pdf-worker-source",
   setup(build) {

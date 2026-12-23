@@ -6,7 +6,7 @@ dsh-typst adds a live Typst preview to DeepSeek Harness's right sidebar. The age
 
 ## Prerequisites
 
-- **Node.js 24.9 or later**, and a DeepSeek Harness web UI with the right docking sidebar.
+- **Node.js `^24.22.3` or `>=26.13.1`**, and a DeepSeek Harness web UI with the right docking sidebar.
 - **Typst 0.12 or later** installed locally, for example `brew install typst` (macOS), `winget install --id Typst.Typst` (Windows), `cargo install --locked typst-cli`, or a release from <https://github.com/typst/typst/releases>.
 - A workspace that contains `.typ` files.
 

@@ -11,7 +11,7 @@
   <a href="https://www.npmjs.com/package/dsh-typst-plugin"><img src="https://img.shields.io/npm/v/dsh-typst-plugin" alt="npm version" style="max-width:100%;"></a>
   <a href="https://www.npmjs.com/package/dsh-typst-plugin"><img src="https://img.shields.io/npm/dm/dsh-typst-plugin" alt="npm downloads" style="max-width:100%;"></a>
   <a href="https://www.npmjs.com/package/dsh-typst-plugin"><img src="https://img.shields.io/npm/l/dsh-typst-plugin" alt="license" style="max-width:100%;"></a>
-  <a href="https://github.com/deepseek-ai/deepseek-harness/releases"><img src="https://img.shields.io/badge/dsh-0.2.2--rc.5-blue" alt="dsh version" style="max-width:100%;"></a>
+  <a href="https://github.com/deepseek-ai/deepseek-harness/releases"><img src="https://img.shields.io/badge/dsh-0.3.0--rc.4-blue" alt="dsh version" style="max-width:100%;"></a>
 </p>
 </div>
 
@@ -19,7 +19,7 @@
   <a href="README.en.md"><b>English</b></a> · <b>中文</b>
 </p>
 
-dsh-typst 把本机 Typst 接入 DeepSeek Harness。Agent 在对话中撰写、修复 `.typ` 文档，右侧边栏同步显示实时排版；每次保存后可见页面原地重绘并保持滚动位置。Agent 读取带 `file:line`、源码行、`hint:` 与调用链的编译诊断，查看渲染页，在预览中标出位置，导出 PDF。你在预览里选中文字，可连同对应源码位置交给 Agent。
+dsh-typst 将本机 Typst 接入 DeepSeek Harness。Agent 在对话中编写或修复 `.typ` 文档，右侧边栏显示实时排版；每次保存后，当前页面原地重绘并保留滚动位置。Agent 可读取编译诊断、查看渲染页、在预览中标注位置并导出 PDF。你也可以在预览中选择文字，连同对应源码位置交给 Agent。
 
 ## 主要功能
 
@@ -35,7 +35,7 @@ dsh-typst 把本机 Typst 接入 DeepSeek Harness。Agent 在对话中撰写、�
   - **安装引导**：Typst 缺失或过旧时，引导页列出检测事实、查找目录与平台命令；安装请求先审阅再提交，手动检查与重启预览保持可用。
 - **运行方式**
   - **本机编译器**：插件调用你安装的 Typst，使用同一套字体、包与版本；字体目录、`@local` 包目录与排除目录可在设置里调整。
-  - **读写边界**：`.typ` 源文件由 Agent 的文件工具编辑，插件只读；预览 PDF 与渲染图存放在插件私有缓存 `~/.dsh/cache/typst`，工作区成品由导出工具写出。
+  - **读写边界**：Agent 使用文件工具编辑 `.typ` 源文件，插件只读这些文件。预览 PDF 与渲染图存放在插件私有缓存 `~/.dsh/cache/typst`；`typst_export_pdf` 将 PDF 写入工作区。
   - **网络**：插件自身不发起网络请求；Typst 首次使用 `@preview` 包时按终端行为下载。
 
 ## 安装
@@ -65,7 +65,7 @@ npm 包与 `#release` 分支都带构建产物，安装后新建会话即可使�
 
 ## 前置条件
 
-1. Node.js 24.9 或更高，以及一个带右侧停靠栏的 DeepSeek Harness 界面；插件要求 dsh 0.2.2-rc.5 或更高。
+1. Node.js `^24.22.3` 或 `>=26.13.1`，以及一个带右侧停靠栏的 DeepSeek Harness 界面；插件要求 dsh 0.3.0-rc.4 或更高。
 2. 本机安装 **Typst 0.12 或更高**，例如 `brew install typst`（macOS）、`winget install --id Typst.Typst`（Windows）、`cargo install --locked typst-cli`，或从 <https://github.com/typst/typst/releases> 下载。
 3. 一个包含 `.typ` 文件的工作区。
 

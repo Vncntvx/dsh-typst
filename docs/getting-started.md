@@ -6,7 +6,7 @@ dsh-typst 将 Typst 实时预览接入 DeepSeek Harness 的右侧边栏。Agent 
 
 ## 前置条件
 
-- **Node.js 24.9 或更高**，以及一个带右侧停靠栏的 DeepSeek Harness Web 界面。
+- **Node.js `^24.22.3` 或 `>=26.13.1`**，以及一个带右侧停靠栏的 DeepSeek Harness Web 界面。
 - **Typst 0.12 或更高**已安装在本机，例如 `brew install typst`（macOS）、`winget install --id Typst.Typst`（Windows）、`cargo install --locked typst-cli`，或从 <https://github.com/typst/typst/releases> 下载。
 - 一个包含 `.typ` 文件的工作区。
 

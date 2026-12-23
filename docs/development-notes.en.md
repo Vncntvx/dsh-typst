@@ -2,7 +2,7 @@
 
 # Development Notes
 
-Current host contract review: 2026-11-24, pin `0.2.2-rc.5`. This page keeps upstream patches only; every entry has been checked against the current implementation and tests.
+Current host contract review: 2026-12-23, pin `0.3.0-rc.4`. This page keeps upstream patches only; every entry has been checked against the current implementation and tests.
 
 ## Position
 
@@ -26,7 +26,7 @@ On every harness pin bump, check each entry's "upstream expectation": if it is n
 
 ## DN-1: The hand-written Typert manifest
 
-- **Upstream**: `@deepseek-ai/dsh-typert-registry` and the upstream Typert generator (pin `0.2.2-rc.5`).
+- **Upstream**: `@deepseek-ai/dsh-typert-registry` and the upstream Typert generator (pin `0.3.0-rc.4`).
 - **Upstream feature**: Typert generates a host manifest for a plugin, declaring the wire service, method signatures, and business types; the Loader mounts the Remote from it.
 - **Upstream defect**: the public contract runs the generator from the upstream monorepo workspace root, with both `tsconfig.host.json` and `packages/` present. This repository is a standalone checkout missing both, so a generated artifact cannot serve as the published entry.
 - **Local patch**: `src/typert.ts` hand-writes `TYPERT_MANIFEST`, and `src/service.ts` registers it through `ctx.typert.register()`; the `./typert` package export stays off. The method list comes from `TYPST_INVOCATIONS_HOST` in `src/status-codec.ts`, while the wire shapes shared by both halves stay in `src/wire-schemas.ts`.

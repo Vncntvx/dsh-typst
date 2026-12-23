@@ -11,7 +11,7 @@
   <a href="https://www.npmjs.com/package/dsh-typst-plugin"><img src="https://img.shields.io/npm/v/dsh-typst-plugin" alt="npm version" style="max-width:100%;"></a>
   <a href="https://www.npmjs.com/package/dsh-typst-plugin"><img src="https://img.shields.io/npm/dm/dsh-typst-plugin" alt="npm downloads" style="max-width:100%;"></a>
   <a href="https://www.npmjs.com/package/dsh-typst-plugin"><img src="https://img.shields.io/npm/l/dsh-typst-plugin" alt="license" style="max-width:100%;"></a>
-  <a href="https://github.com/deepseek-ai/deepseek-harness/releases"><img src="https://img.shields.io/badge/dsh-0.2.2--rc.5-blue" alt="dsh version" style="max-width:100%;"></a>
+  <a href="https://github.com/deepseek-ai/deepseek-harness/releases"><img src="https://img.shields.io/badge/dsh-0.3.0--rc.4-blue" alt="dsh version" style="max-width:100%;"></a>
 </p>
 </div>
 
@@ -19,7 +19,7 @@
   <b>English</b> · <a href="README.md"><b>中文</b></a>
 </p>
 
-dsh-typst brings your local Typst installation into DeepSeek Harness. The agent writes and fixes `.typ` documents in conversation while the right sidebar shows the same live layout; after each save the visible page redraws in place and keeps its scroll position. The agent reads compile diagnostics with `file:line`, the source line, `hint:` lines and the call trace, looks at rendered pages, marks places in the preview, and exports PDFs. You can select text in the preview and hand it to the agent together with its source location.
+dsh-typst brings your local Typst installation into DeepSeek Harness. The agent writes and fixes `.typ` documents in conversation while the right sidebar displays a live preview. After each save, the visible page redraws in place and retains its scroll position. The agent can read compile diagnostics, inspect rendered pages, mark locations in the preview, and export PDFs. You can also select preview text and send it to the agent with its source location.
 
 ## Features
 
@@ -35,7 +35,7 @@ dsh-typst brings your local Typst installation into DeepSeek Harness. The agent 
   - **Setup guide**: when Typst is missing or too old, the guide lists detected facts, searched directories, and platform commands. Review a setup request before submitting; manual recheck and preview restart stay available.
 - **Runtime**
   - **Your compiler**: the plugin calls the Typst you installed, with the same fonts, packages, and version. Font directories, a `@local` package directory, and excluded directories are adjustable in settings.
-  - **Read and write boundary**: the agent edits `.typ` sources with its file tools, and the plugin reads them. Preview PDFs and rendered images live in the plugin cache `~/.dsh/cache/typst`; the export tool writes the workspace deliverable.
+  - **Read and write boundary**: the agent edits `.typ` sources with its file tools, and the plugin reads them. Preview PDFs and rendered images live in the plugin cache `~/.dsh/cache/typst`; `typst_export_pdf` writes the PDF to the workspace.
   - **Network**: the plugin itself makes no network requests; Typst downloads `@preview` packages on first use as it does in a terminal.
 
 ## Install
@@ -65,7 +65,7 @@ The npm package and the `#release` branch both ship built output, so a new sessi
 
 ## Prerequisites
 
-1. Node.js 24.9 or later, and a DeepSeek Harness interface with the right docking sidebar; the plugin requires dsh 0.2.2-rc.5 or later.
+1. Node.js `^24.22.3` or `>=26.13.1`, and a DeepSeek Harness interface with the right docking sidebar; the plugin requires dsh 0.3.0-rc.4 or later.
 2. **Typst 0.12 or later** installed locally, for example `brew install typst` (macOS), `winget install --id Typst.Typst` (Windows), `cargo install --locked typst-cli`, or a release from <https://github.com/typst/typst/releases>.
 3. A workspace containing `.typ` files.
 

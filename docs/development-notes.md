@@ -2,7 +2,7 @@
 
 # 开发留意
 
-当前宿主契约复核：2026-11-24，pin `0.2.2-rc.5`。本文只保留上游补丁；每条已对照当前实现与测试复核。
+当前宿主契约复核：2026-12-23，pin `0.3.0-rc.4`。本文只保留上游补丁；每条已对照当前实现与测试复核。
 
 ## 定位
 
@@ -26,7 +26,7 @@
 
 ## DN-1：手写 Typert manifest
 
-- **上游**：`@deepseek-ai/dsh-typert-registry` 与上游 Typert 生成器（pin `0.2.2-rc.5`）。
+- **上游**：`@deepseek-ai/dsh-typert-registry` 与上游 Typert 生成器（pin `0.3.0-rc.4`）。
 - **上游特性**：Typert 为插件生成 host manifest，声明 wire 服务、方法签名与业务类型，Loader 据此装载 Remote。
 - **上游缺陷**：上游公开契约要求从 monorepo 工作区根运行生成器，同目录须同时存在 `tsconfig.host.json` 与 `packages/`；本仓库是独立 checkout，两项都缺，生成产物无法作为发布入口。
 - **本地补丁**：`src/typert.ts` 手写 `TYPERT_MANIFEST`，由 `src/service.ts` 调用 `ctx.typert.register()` 注册，`./typert` 包导出保持关闭。方法清单来自 `src/status-codec.ts` 的 `TYPST_INVOCATIONS_HOST`，两半共享的 wire 形状仍由 `src/wire-schemas.ts` 持有。

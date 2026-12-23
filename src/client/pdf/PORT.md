@@ -7,7 +7,7 @@ The panel's PDF reader is a port of the harness document preview at
   (`src/typst/pdf-extract.ts`) imports it at runtime, so an installed plugin
   must resolve it; the client half is also bundled into `lib/client.js` by
   `scripts/build-client.mjs`. It cannot live in `devDependencies`.
-- **Upstream version**: the sibling harness at the pinned `0.2.2-rc.5`
+- **Upstream version**: the sibling harness at the pinned `0.3.0-rc.4`
   declares the same `pdfjs-dist` version.
 - **Ported**: the real module-Worker handshake (`runtime.ts`), the binary-data
   factory and worker source (`assets.ts`), page/text-layer ownership and

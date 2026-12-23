@@ -6,10 +6,8 @@
  * 1. **The pin.** `package.json` carries one harness line:
  *    every `@deepseek-ai/dsh-*` in `dependencies` / `devDependencies` /
  *    `overrides` pins the exact tested version. `engines.dsh` is declared as
- *    `>=` the pin and is the primary runtime compatibility gate (harness
- *    `evaluatePluginCompatibility` evaluates `engines.dsh` first).
- *    `peerDependencies` is declared as `>=` the pin for package manager
- *    resolution and peer checking.
+ *    `>=` the pin as compatibility metadata. `peerDependencies` is declared
+ *    as `>=` the pin for package manager resolution and peer checking.
  *    No caret ranges, no dual arms. The exact `devDependencies` line is the
  *    source of truth; every other form is written from it. The tracked
  *    `package-lock.json` resolves the pinned packages.
