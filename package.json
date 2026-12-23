@@ -1,6 +1,6 @@
 {
   "name": "dsh-typst-plugin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Typst plugin for DeepSeek Harness: a live preview right-sidebar panel driven by the user's own typst, with agent tools that check errors, look at rendered pages, point at places in the preview, and export PDFs.",
   "icon": "./docs/images/icon.png",
   "keywords": [
