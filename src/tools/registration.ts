@@ -24,7 +24,6 @@ import {
   TYPST_COMPILE_FAILED,
   TYPST_INVALID_ARGUMENT,
   TYPST_INVALID_TARGET,
-  TYPST_NOT_COMPOSED,
   TypstError,
 } from "../errors.js";
 import type { TypstWorkbenchService } from "../service.js";
@@ -873,14 +872,7 @@ function typstExportPdfTool(ctx: Context, service: TypstWorkbenchService) {
     isConcurrencySafe: () => false,
     async execute(args, exec) {
       const session = await sessionOfExec(ctx, exec, service);
-      const policyService = ctx.get("sandboxPolicy");
-      if (policyService === undefined) {
-        throw new TypstError(
-          "The sandbox policy service is not composed; refusing to write a PDF.",
-          TYPST_NOT_COMPOSED,
-        );
-      }
-      const policy = policyService.resolve(
+      const policy = ctx.sandboxPolicy.resolve(
         exec.agent === undefined ? {} : { session: exec.agent.session },
       );
       const result = await session.exportPdf(

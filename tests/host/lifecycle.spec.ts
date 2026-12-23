@@ -5,7 +5,12 @@
  */
 import { Context } from "@deepseek-ai/cordis";
 import LocalSubprocessRuntime from "@deepseek-ai/dsh-subprocess-local";
-import SessionStore from "@deepseek-ai/dsh-session";
+import SessionStore from "@deepseek-ai/dsh-session-store";
+import {
+  MemorySessionDataService,
+  createLiveSession,
+} from "@deepseek-ai/dsh-agent-loop-testkit";
+import { SessionId } from "@deepseek-ai/dsh-session";
 import TypertRegistry from "@deepseek-ai/dsh-typert-registry";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -22,6 +27,7 @@ it("closes a workspace session after its last live Session is disposed", async (
       workspaceRoot: session?.header?.cwd ?? process.cwd(),
     }),
   } as never);
+  const data = await ctx.plugin(MemorySessionDataService);
   const sessions = await ctx.plugin(SessionStore);
   const subprocess = await ctx.plugin(LocalSubprocessRuntime);
   const typert = await ctx.plugin(TypertRegistry);
@@ -33,9 +39,12 @@ it("closes a workspace session after its last live Session is disposed", async (
     const typst = await service.sessionFor(root);
     const close = vi.spyOn(typst, "close");
     const owner = await ctx.plugin({
-      inject: ["sessions"],
-      apply(scope) {
-        scope.sessions.create(undefined, { meta: { cwd: root } });
+      inject: ["sessions", "sessionData"],
+      async apply(scope) {
+        await createLiveSession(scope, {
+          id: SessionId("owner-a"),
+          meta: { cwd: root },
+        });
       },
     });
     await owner.dispose();
@@ -45,6 +54,7 @@ it("closes a workspace session after its last live Session is disposed", async (
     await typert.dispose();
     await subprocess.dispose();
     await sessions.dispose();
+    await data.dispose();
     await rm(root, { recursive: true, force: true });
   }
 });
@@ -58,6 +68,7 @@ it("waits for a closing workspace before creating its successor", async () => {
       workspaceRoot: session?.header?.cwd ?? process.cwd(),
     }),
   } as never);
+  const data = await ctx.plugin(MemorySessionDataService);
   const sessions = await ctx.plugin(SessionStore);
   const subprocess = await ctx.plugin(LocalSubprocessRuntime);
   const typert = await ctx.plugin(TypertRegistry);
@@ -75,9 +86,12 @@ it("waits for a closing workspace before creating its successor", async () => {
       .spyOn(first, "close")
       .mockImplementation(async () => await closeGate);
     const owner = await ctx.plugin({
-      inject: ["sessions"],
-      apply(scope) {
-        scope.sessions.create(undefined, { meta: { cwd: root } });
+      inject: ["sessions", "sessionData"],
+      async apply(scope) {
+        await createLiveSession(scope, {
+          id: SessionId("owner-a"),
+          meta: { cwd: root },
+        });
       },
     });
     await owner.dispose();
@@ -97,6 +111,7 @@ it("waits for a closing workspace before creating its successor", async () => {
     await typert.dispose();
     await subprocess.dispose();
     await sessions.dispose();
+    await data.dispose();
     await rm(root, { recursive: true, force: true });
   }
 });
@@ -110,16 +125,21 @@ it("keeps a workspace alive while another live Session shares its root", async (
       workspaceRoot: session?.header?.cwd ?? process.cwd(),
     }),
   } as never);
+  const data = await ctx.plugin(MemorySessionDataService);
   const sessions = await ctx.plugin(SessionStore);
   const subprocess = await ctx.plugin(LocalSubprocessRuntime);
   const typert = await ctx.plugin(TypertRegistry);
   const workbench = await ctx.plugin(TypstWorkbenchService, { typstPath: "" });
   const root = await mkdtemp(join(tmpdir(), "dsh-typst-lifecycle-"));
+  let seq = 0;
   const owner = () =>
     ctx.plugin({
-      inject: ["sessions"],
-      apply(scope) {
-        scope.sessions.create(undefined, { meta: { cwd: root } });
+      inject: ["sessions", "sessionData"],
+      async apply(scope) {
+        await createLiveSession(scope, {
+          id: SessionId(`owner-b${++seq}`),
+          meta: { cwd: root },
+        });
       },
     });
   try {
@@ -138,6 +158,7 @@ it("keeps a workspace alive while another live Session shares its root", async (
     await typert.dispose();
     await subprocess.dispose();
     await sessions.dispose();
+    await data.dispose();
     await rm(root, { recursive: true, force: true });
   }
 });

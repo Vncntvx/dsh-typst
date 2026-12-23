@@ -6,6 +6,7 @@
  */
 import { Context } from "@deepseek-ai/cordis";
 import SessionProjectionRegistry from "@deepseek-ai/dsh-session-projection";
+import { MemorySessionDataService } from "@deepseek-ai/dsh-agent-loop-testkit";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import { ToolsService } from "@deepseek-ai/dsh-tools";
 import { NativeToolRegistry } from "@deepseek-ai/dsh-tools/pipeline";
@@ -17,6 +18,7 @@ import { expect, it } from "vitest";
 
 it("executes a fixture through the real tool pipeline", async () => {
   const ctx = new Context();
+  const data = await ctx.plugin(MemorySessionDataService);
   const projections = await ctx.plugin(SessionProjectionRegistry);
   const prompt = await ctx.plugin(SystemPrompt);
   const tools = await ctx.plugin(ToolsService);
@@ -41,4 +43,5 @@ it("executes a fixture through the real tool pipeline", async () => {
   await prompt.dispose();
   await tools.dispose();
   await projections.dispose();
+  await data.dispose();
 });

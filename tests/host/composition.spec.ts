@@ -1,7 +1,7 @@
 import { Context } from "@deepseek-ai/cordis";
 import { createVolatile, updateVolatile } from "@deepseek-ai/cosmokit";
 import LocalSubprocessRuntime from "@deepseek-ai/dsh-subprocess-local";
-import SessionStore from "@deepseek-ai/dsh-session";
+import SessionStore from "@deepseek-ai/dsh-session-store";
 import TypertRegistry from "@deepseek-ai/dsh-typert-registry";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

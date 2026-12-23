@@ -195,9 +195,7 @@ export class TypstWorkbenchService extends Service {
     scope: Context,
     except?: Session,
   ): Promise<void> {
-    const live = (scope.get("sessions")?.list() ?? []).filter(
-      (session) => session !== except,
-    );
+    const live = scope.sessions.list().filter((session) => session !== except);
     const roots = new Set<string>();
     for (const session of live) {
       try {
