@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { RemoteError } from "@deepseek-ai/dsh-typert-protocol";
 import { SetupPanel } from "../../src/client/SetupPanel.js";
-import type { TypstNamespace } from "../../src/client/remote.js";
 import { en } from "../../src/client/locales.js";
 import { frame } from "./helpers/frame.js";
 afterEach(cleanup);
@@ -11,16 +11,19 @@ it("reviews setup without hiding manual recovery and reports recheck failure", a
   value.toolchain = { state: "missing" };
   const onRequest = vi.fn(),
     recheck = vi.fn(async () => ({
-      ok: false,
-      error: { message: "lookup failed" },
+      ok: false as const,
+      error: new RemoteError("typst/watch-failed", "lookup failed", {
+        code: "TYPST_WATCH_FAILED",
+      }),
     }));
+  const restart = vi.fn(async () => ({ ok: true as const, value }));
   render(
     <SetupPanel
       frame={value}
-      sessionId="session"
       t={(key) => en[key]}
       onRequest={onRequest}
-      remote={{ recheck } as unknown as TypstNamespace}
+      recheck={recheck}
+      restart={restart}
     />,
   );
   fireEvent.click(

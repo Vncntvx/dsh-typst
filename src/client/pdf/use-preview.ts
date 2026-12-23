@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import type { SnapshotView } from "../../contract.js";
-import type { TypstNamespace } from "../remote.js";
+import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
+import type {
+  PreviewBytes,
+  PreviewIdentity,
+  SnapshotView,
+} from "../../contract.js";
 import type { PdfSession, PdfDocument } from "./document.js";
 import { openPdf } from "./runtime.js";
 import { PageSizeCache } from "./page-size.js";
@@ -17,8 +21,10 @@ export interface LoadedPreview {
 }
 /** Keep a readable previous document until the replacement's first page and text are ready. */
 export function usePreview(
-  remote: TypstNamespace,
-  sessionId: string,
+  readPreview: (
+    identity: PreviewIdentity,
+    signal?: AbortSignal,
+  ) => Promise<RemoteResult<PreviewBytes>>,
   snapshot: SnapshotView | null,
   target: number,
   scale: number,
@@ -45,8 +51,7 @@ export function usePreview(
     let committed = false;
     setError(null);
     void (async () => {
-      const result = await remote.readPreview(
-        sessionId as never,
+      const result = await readPreview(
         {
           generation: snapshot.generation,
           seq: snapshot.seq,
@@ -109,7 +114,7 @@ export function usePreview(
         void candidate?.dispose();
       }
     };
-  }, [key, remote, sessionId, retry]);
+  }, [key, readPreview, retry]);
   useEffect(() => {
     for (const old of retired.current.splice(0)) {
       old.seed?.dispose();

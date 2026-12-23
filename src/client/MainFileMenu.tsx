@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
@@ -14,8 +14,8 @@ import {
   useDismissOnOutsidePointer,
 } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { GlobalStandardProps } from "@deepseek-ai/dsh-client-ui-slots/client";
-import type { TypstStateFrame } from "../contract.js";
-import type { TypstNamespace } from "./remote.js";
+import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
+import type { DiscoveryView, TypstStateFrame } from "../contract.js";
 import { groupCandidates } from "./candidates.js";
 import type { Translate } from "./types.js";
 import { errorText } from "./types.js";
@@ -36,14 +36,17 @@ export type DocumentPortal = ReturnType<
  */
 export function MainFileMenu({
   frame,
-  remote,
-  sessionId,
+  discover,
+  setMain,
   t,
   Portal,
 }: {
   frame: TypstStateFrame;
-  remote: TypstNamespace;
-  sessionId: string;
+  discover: (
+    includeExcluded: boolean,
+    signal?: AbortSignal,
+  ) => Promise<RemoteResult<DiscoveryView>>;
+  setMain: (candidate: string) => Promise<RemoteResult<{ main: string }>>;
   t: Translate;
   Portal: DocumentPortal;
 }) {
@@ -65,16 +68,8 @@ export function MainFileMenu({
   // use the same mechanism, so the card tracks zoom and panning natively.
   const anchorName = `--dsh-typst-menu-${id.replaceAll(":", "")}`;
 
-  // The trigger carries the anchor name; the card names it as its own
-  // position anchor. Both are inline because the name is per instance.
-  useLayoutEffect(() => {
-    const trigger = triggerRef.current;
-    if (!trigger) return;
-    trigger.style.setProperty("anchor-name", anchorName);
-    return () => {
-      trigger.style.removeProperty("anchor-name");
-    };
-  }, [anchorName]);
+  // The anchor name is per instance, so the trigger sets `anchor-name` and the
+  // card sets `position-anchor` inline.
   useEffect(() => () => indexing.current?.abort(), []);
 
   useDismissOnOutsidePointer(rootRef, open, setOpen, cardRef);
@@ -98,17 +93,13 @@ export function MainFileMenu({
     };
   }, [open]);
 
-  const discover = async (includeExcluded: boolean): Promise<void> => {
+  const scan = async (includeExcluded: boolean): Promise<void> => {
     indexing.current?.abort();
     const controller = new AbortController();
     indexing.current = controller;
     setError(null);
     try {
-      const result = await remote.discover(
-        sessionId as never,
-        includeExcluded,
-        controller.signal,
-      );
+      const result = await discover(includeExcluded, controller.signal);
       if (!controller.signal.aborted && !result.ok)
         setError(result.error.message);
     } catch (failure) {
@@ -126,7 +117,7 @@ export function MainFileMenu({
     setPending(candidate);
     setError(null);
     try {
-      const result = await remote.setMain(sessionId as never, candidate);
+      const result = await setMain(candidate);
       if (!result.ok) throw new Error(result.error.message);
       if (id === request.current && card === cardRef.current) {
         const doc = card?.ownerDocument;
@@ -217,6 +208,7 @@ export function MainFileMenu({
         variant="ghost"
         size="sm"
         className={styles.mainFileTrigger}
+        style={{ anchorName }}
         icon={<FileTypeIcon path={frame.main ?? "document.typ"} size={16} />}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -325,13 +317,13 @@ export function MainFileMenu({
               <div className={styles.mainFileScan}>
                 <Checkbox
                   checked={frame.discovery.includeExcluded}
-                  onChange={(next) => void discover(next)}
+                  onChange={(next) => void scan(next)}
                   label={t("main.includeExcluded")}
                 />
                 <Button
                   size="sm"
                   disabled={frame.discovery.scanning}
-                  onClick={() => void discover(frame.discovery.includeExcluded)}
+                  onClick={() => void scan(frame.discovery.includeExcluded)}
                 >
                   {t("action.refresh")}
                 </Button>

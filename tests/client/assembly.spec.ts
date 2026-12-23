@@ -16,7 +16,12 @@ describe("client assembly", () => {
   it("mounts the remote before registering the tab and tool cards", async () => {
     const events: string[] = [];
     const tabs: unknown[] = [];
-    const registrations: { name: string; key: string; store?: unknown }[] = [];
+    const registrations: {
+      name: string;
+      key: string;
+      store?: unknown;
+      inject?: (sessionId: string) => Record<string, unknown>;
+    }[] = [];
     const resources: unknown[] = [];
     const slots = {
       inject: (name: string, body: () => unknown) => {
@@ -34,11 +39,17 @@ describe("client assembly", () => {
         }
         return () => undefined;
       },
-      register: (spec: { name: string; key: string; store?: unknown }) => {
+      register: (spec: {
+        name: string;
+        key: string;
+        store?: unknown;
+        inject?: (sessionId: string) => Record<string, unknown>;
+      }) => {
         registrations.push({
           name: spec.name,
           key: spec.key,
           store: spec.store,
+          inject: spec.inject,
         });
         return () => undefined;
       },
@@ -121,6 +132,21 @@ describe("client assembly", () => {
     // The body declares the official store seat; the framework owns the
     // instance and injects useStore/actions, so no registry is created here.
     expect(tab?.store).toHaveProperty("create");
+    expect(tab?.inject).toBeTypeOf("function");
+    const injected = tab!.inject!("session");
+    expect(Object.keys(injected).sort()).toEqual([
+      "appendFeedback",
+      "discover",
+      "locateSource",
+      "readPreview",
+      "recheck",
+      "restart",
+      "setMain",
+      "submitFeedback",
+    ]);
+    for (const value of Object.values(injected))
+      expect(value).toBeTypeOf("function");
+    expect(tab!.inject!("session")).toBe(injected);
     expect(registrations).toContainEqual(
       expect.objectContaining({
         name: "tool.call.toolview",

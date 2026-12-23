@@ -2,7 +2,6 @@ import { Button } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { memo, useRef } from "react";
 import type { BakedActions } from "@deepseek-ai/dsh-client-store";
 import type { SnapshotView, TypstStateFrame } from "../contract.js";
-import type { FeedbackBridge } from "./conversation.js";
 import { diagnosticText } from "../diagnostic-text.js";
 import type { PreviewActions, PreviewState } from "./view-state.js";
 import {
@@ -34,7 +33,8 @@ export const FeedbackPanel = memo(function FeedbackPanel({
   draft,
   current,
   frame,
-  bridge,
+  appendFeedback,
+  submitFeedback,
   tabId,
   busy,
   error,
@@ -45,7 +45,14 @@ export const FeedbackPanel = memo(function FeedbackPanel({
   draft: FeedbackDraft;
   current: SnapshotView | null;
   frame: TypstStateFrame;
-  bridge: FeedbackBridge;
+  appendFeedback: (text: string) => Promise<void>;
+  submitFeedback: (
+    draft: FeedbackDraft,
+    text: string,
+    signal: AbortSignal,
+    progress: (loaded: number, total?: number) => void,
+    accepted: () => void,
+  ) => Promise<void>;
   t: Translate;
   tabId: string;
   busy: boolean;
@@ -77,7 +84,7 @@ export const FeedbackPanel = memo(function FeedbackPanel({
     const controller = new AbortController();
     let accepted = false;
     try {
-      await bridge.submit(
+      await submitFeedback(
         draft,
         feedbackText(draft),
         controller.signal,
@@ -225,8 +232,7 @@ export const FeedbackPanel = memo(function FeedbackPanel({
                 a.setSending(tabId, true);
                 a.setFeedbackError(tabId, null);
               });
-              void bridge
-                .append(feedbackText(draft))
+              void appendFeedback(feedbackText(draft))
                 .then(() =>
                   set((a) => {
                     a.setNotice(tabId, t("feedback.added"));

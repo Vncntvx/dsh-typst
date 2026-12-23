@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@deepseek-ai/dsh-client-ui-primitives/client";
+import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
 import type { TypstStateFrame } from "../contract.js";
-import type { TypstNamespace } from "./remote.js";
 import { installCommandFor } from "./setup-commands.js";
 import type { FeedbackDraft, Translate } from "./types.js";
 import { errorText } from "./types.js";
@@ -10,14 +10,14 @@ import styles from "./preview.module.css";
 export function SetupPanel({
   frame,
   t,
-  remote,
-  sessionId,
+  recheck,
+  restart,
   onRequest,
 }: {
   frame: TypstStateFrame;
   t: Translate;
-  remote: TypstNamespace;
-  sessionId: string;
+  recheck: (signal?: AbortSignal) => Promise<RemoteResult<TypstStateFrame>>;
+  restart: (signal?: AbortSignal) => Promise<RemoteResult<TypstStateFrame>>;
   onRequest: (draft: FeedbackDraft) => void;
 }) {
   const [pending, setPending] = useState<string | null>(null),
@@ -29,7 +29,7 @@ export function SetupPanel({
     setPending(kind);
     setError(null);
     try {
-      const result = await remote[kind](sessionId as never);
+      const result = kind === "recheck" ? await recheck() : await restart();
       if (!result.ok) throw new Error(result.error.message);
     } catch (failure) {
       setError(errorText(failure));

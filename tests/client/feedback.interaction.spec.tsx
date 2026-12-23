@@ -37,10 +37,8 @@ function fixture() {
     diagnostics: { generation: 1, run: 1, main: value.main },
   };
   instance.actions.setFeedback(TAB, draft);
-  const bridge = {
-    append: vi.fn(async (_text: string) => {}),
-    submit: vi.fn(async (..._args: unknown[]) => {}),
-  };
+  const appendFeedback = vi.fn(async (_text: string) => {});
+  const submitFeedback = vi.fn(async (..._args: unknown[]) => {});
   function Panel() {
     const state = useStore((value) => value.byTab[TAB]);
     return (
@@ -49,7 +47,8 @@ function fixture() {
           draft={state.feedback}
           current={value.snapshot}
           frame={value}
-          bridge={bridge}
+          appendFeedback={appendFeedback}
+          submitFeedback={submitFeedback}
           tabId={TAB}
           busy={state.sending}
           error={state.feedbackError}
@@ -60,7 +59,7 @@ function fixture() {
       )
     );
   }
-  return { value, instance, bridge, Panel };
+  return { value, instance, appendFeedback, submitFeedback, Panel };
 }
 
 it("reuses the feedback panel when the parent updates only the reading position", () => {
@@ -70,7 +69,8 @@ it("reuses the feedback panel when the parent updates only the reading position"
   const panelProps = {
     current: f.value.snapshot,
     frame: f.value,
-    bridge: f.bridge,
+    appendFeedback: f.appendFeedback,
+    submitFeedback: f.submitFeedback,
     tabId: TAB,
     busy: false,
     error: null,
@@ -95,15 +95,15 @@ it("reuses the feedback panel when the parent updates only the reading position"
 });
 it("edits repair text before an explicit submit and retains failed drafts", async () => {
   const f = fixture();
-  f.bridge.submit.mockRejectedValue(new Error("Admission rejected"));
+  f.submitFeedback.mockRejectedValue(new Error("Admission rejected"));
   render(<f.Panel />);
-  expect(f.bridge.submit).not.toHaveBeenCalled();
+  expect(f.submitFeedback).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText("Your request"), {
     target: { value: "Fix only the selected error" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
   await screen.findByRole("alert");
-  expect(f.bridge.submit.mock.calls[0][1]).toContain(
+  expect(f.submitFeedback.mock.calls[0][1]).toContain(
     "Fix only the selected error",
   );
   expect(f.instance.getSnapshot().byTab[TAB].feedback?.question).toBe(
@@ -114,7 +114,7 @@ it("edits repair text before an explicit submit and retains failed drafts", asyn
 it("keeps an in-flight submission disabled through a body remount", async () => {
   const f = fixture();
   const pending = Promise.withResolvers<void>();
-  f.bridge.submit.mockReturnValue(pending.promise);
+  f.submitFeedback.mockReturnValue(pending.promise);
   const first = render(<f.Panel />);
   fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
   first.unmount();
@@ -122,7 +122,7 @@ it("keeps an in-flight submission disabled through a body remount", async () => 
   expect(
     screen.getByRole("button", { name: /Submitting/ }).hasAttribute("disabled"),
   ).toBe(true);
-  expect(f.bridge.submit).toHaveBeenCalledTimes(1);
+  expect(f.submitFeedback).toHaveBeenCalledTimes(1);
   pending.resolve();
   await waitFor(() =>
     expect(f.instance.getSnapshot().byTab[TAB].sending).toBe(false),

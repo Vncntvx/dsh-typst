@@ -16,8 +16,15 @@ import type {
   PropsStore,
 } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type {} from "@deepseek-ai/dsh-client-ui-session/client";
-import type { TypstStateFrame } from "../contract.js";
-import { typstStateAddress, type TypstNamespace } from "./remote.js";
+import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
+import type {
+  DiscoveryView,
+  PreviewBytes,
+  PreviewIdentity,
+  SourceMatch,
+  TypstStateFrame,
+} from "../contract.js";
+import { typstStateAddress } from "./remote.js";
 import { MainFileMenu } from "./MainFileMenu.js";
 import { IconButton } from "./IconButton.js";
 import { LinkButton } from "./LinkButton.js";
@@ -43,7 +50,6 @@ import {
 } from "./view-state.js";
 import { resolveSelection } from "./selection.js";
 import { workspaceSourceAddress } from "./source.js";
-import type { FeedbackBridge } from "./conversation.js";
 import {
   identityKey,
   errorText,
@@ -61,8 +67,30 @@ declare module "@deepseek-ai/dsh-client-ui-sidebar-right/client" {
 }
 
 export interface PreviewTabInjected {
-  remote: TypstNamespace;
-  bridge: FeedbackBridge;
+  restart: (signal?: AbortSignal) => Promise<RemoteResult<TypstStateFrame>>;
+  recheck: (signal?: AbortSignal) => Promise<RemoteResult<TypstStateFrame>>;
+  readPreview: (
+    identity: PreviewIdentity,
+    signal?: AbortSignal,
+  ) => Promise<RemoteResult<PreviewBytes>>;
+  discover: (
+    includeExcluded: boolean,
+    signal?: AbortSignal,
+  ) => Promise<RemoteResult<DiscoveryView>>;
+  setMain: (candidate: string) => Promise<RemoteResult<{ main: string }>>;
+  locateSource: (
+    text: string,
+    focus: string | null,
+    signal?: AbortSignal,
+  ) => Promise<RemoteResult<{ matches: SourceMatch[] }>>;
+  appendFeedback: (text: string) => Promise<void>;
+  submitFeedback: (
+    draft: FeedbackDraft,
+    text: string,
+    signal: AbortSignal,
+    progress: (loaded: number, total?: number) => void,
+    accepted: () => void,
+  ) => Promise<void>;
 }
 export type PreviewTabProps = PropsRuntime<"sidebar.right.pane.tab"> &
   InjectFace<PreviewTabInjected> &
@@ -74,8 +102,14 @@ const retainedTabs = new WeakSet<AbortSignal>();
 export function PreviewTab({
   sessionId,
   t,
-  remote,
-  bridge,
+  restart,
+  recheck,
+  readPreview,
+  discover,
+  setMain,
+  locateSource,
+  appendFeedback,
+  submitFeedback,
   useStore,
   actions,
   useResource,
@@ -178,13 +212,12 @@ export function PreviewTab({
   }, [view.auxiliary]);
   const refresh = useCallback(() => {
     setRetry((value) => value + 1);
-    void remote
-      .restart(sessionId as never)
+    void restart()
       .then((result) => {
         if (!result.ok) set((a) => a.setNotice(tabId, result.error.message));
       })
       .catch((failure) => set((a) => a.setNotice(tabId, errorText(failure))));
-  }, [remote, sessionId, set, tabId]);
+  }, [restart, set, tabId]);
   useEffect(
     () => info.tab.actions.bindCommands({ refresh }),
     [info.tab.actions, refresh],
@@ -299,7 +332,7 @@ export function PreviewTab({
     const context = `Typst preview: ${loaded.snapshot.main}\nPages: ${selection.page}-${selection.endPage}\nSnapshot: ${identityKey(loaded.snapshot)}`;
     if (!ask) {
       try {
-        await bridge.append(`${context}\n\n${selection.text}`);
+        await appendFeedback(`${context}\n\n${selection.text}`);
         set((a) => a.setNotice(tabId, t("feedback.added")));
       } catch (failure) {
         set((a) => a.setNotice(tabId, errorText(failure)));
@@ -326,8 +359,7 @@ export function PreviewTab({
     draft(value);
     try {
       const matches = await resolveSelection(
-        remote,
-        sessionId,
+        locateSource,
         selection.text,
         null,
         controller.signal,
@@ -415,8 +447,8 @@ export function PreviewTab({
           {frame && (
             <MainFileMenu
               frame={frame}
-              remote={remote}
-              sessionId={sessionId}
+              discover={discover}
+              setMain={setMain}
               t={t}
               Portal={Portal}
             />
@@ -529,8 +561,8 @@ export function PreviewTab({
           {frame.toolchain.state !== "ready" ? (
             <SetupPanel
               frame={frame}
-              remote={remote}
-              sessionId={sessionId}
+              recheck={recheck}
+              restart={restart}
               t={t}
               onRequest={draft}
             />
@@ -600,8 +632,7 @@ export function PreviewTab({
                 key={`${sessionId}:${frame.main}`}
                 ref={reader}
                 frame={frame}
-                remote={remote}
-                sessionId={sessionId}
+                readPreview={readPreview}
                 initial={position}
                 history={view.histories[frame.main ?? ""]}
                 onHistory={onHistory}
@@ -662,7 +693,8 @@ export function PreviewTab({
               draft={view.feedback}
               current={frame.snapshot}
               frame={frame}
-              bridge={bridge}
+              appendFeedback={appendFeedback}
+              submitFeedback={submitFeedback}
               tabId={tabId}
               busy={view.sending}
               error={view.feedbackError}

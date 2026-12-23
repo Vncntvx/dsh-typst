@@ -18,6 +18,14 @@ import {
 
 const Portal: DocumentPortal = ({ children }) =>
   createPortal(children, document.body);
+const noDiscovery = vi.fn(async () => ({
+  ok: true as const,
+  value: { candidates: 0, includeExcluded: false, errors: [] },
+}));
+const noSetMain = vi.fn(async () => ({
+  ok: true as const,
+  value: { main: "main.typ" },
+}));
 
 function Menu(props: Omit<ComponentProps<typeof MainFileMenu>, "Portal">) {
   return <MainFileMenu {...props} Portal={Portal} />;
@@ -29,14 +37,20 @@ afterEach(() => {
 });
 
 it("opens the menu card, filters rows and picks a file", async () => {
-  const setMain = vi.fn(async () => ({ ok: true as const }));
-  const discover = vi.fn(async () => ({ ok: true as const }));
+  const setMain = vi.fn(async () => ({
+    ok: true as const,
+    value: { main: "slides.typ" },
+  }));
+  const discover = vi.fn(async () => ({
+    ok: true as const,
+    value: { candidates: 2, includeExcluded: false, errors: [] },
+  }));
   const value = frame();
   render(
     <Menu
       frame={value}
-      remote={{ setMain, discover } as never}
-      sessionId="session"
+      discover={discover}
+      setMain={setMain}
       t={(key) => en[key]}
     />,
   );
@@ -49,15 +63,15 @@ it("opens the menu card, filters rows and picks a file", async () => {
   const rows = screen.getAllByRole("menuitem");
   expect(rows).toHaveLength(1);
   fireEvent.click(rows[0]!);
-  expect(setMain).toHaveBeenCalledWith("session", "slides.typ");
+  expect(setMain).toHaveBeenCalledWith("slides.typ");
 });
 
 it("anchors the portaled card to the trigger through a CSS anchor name", () => {
   render(
     <Menu
       frame={frame()}
-      remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
-      sessionId="session"
+      discover={noDiscovery}
+      setMain={noSetMain}
       t={(key) => en[key]}
     />,
   );
@@ -76,8 +90,8 @@ it("does not show a defensive recompile notice in the card", () => {
   render(
     <Menu
       frame={frame()}
-      remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
-      sessionId="session"
+      discover={noDiscovery}
+      setMain={noSetMain}
       t={(key) => en[key]}
     />,
   );
@@ -90,8 +104,8 @@ it("keeps form controls outside the menu role and leaves editing keys alone", ()
   render(
     <Menu
       frame={value}
-      remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
-      sessionId="session"
+      discover={noDiscovery}
+      setMain={noSetMain}
       t={(key) => en[key]}
     />,
   );
@@ -118,8 +132,8 @@ it("moves focus between candidate rows from the list's own key handler", () => {
   render(
     <Menu
       frame={value}
-      remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
-      sessionId="session"
+      discover={noDiscovery}
+      setMain={noSetMain}
       t={(key) => en[key]}
     />,
   );
@@ -136,8 +150,8 @@ it("focuses search on open and returns focus on Escape", () => {
   render(
     <Menu
       frame={frame()}
-      remote={{ setMain: vi.fn(), discover: vi.fn() } as never}
-      sessionId="session"
+      discover={noDiscovery}
+      setMain={noSetMain}
       t={(key) => en[key]}
     />,
   );
@@ -151,14 +165,17 @@ it("focuses search on open and returns focus on Escape", () => {
 });
 
 it("dismisses when focus leaves and keeps outside focus after a pending pick", async () => {
-  const result = Promise.withResolvers<{ ok: true }>();
+  const result = Promise.withResolvers<{
+    ok: true;
+    value: { main: string };
+  }>();
   const setMain = vi.fn(() => result.promise);
   render(
     <>
       <Menu
         frame={frame()}
-        remote={{ setMain, discover: vi.fn() } as never}
-        sessionId="session"
+        discover={noDiscovery}
+        setMain={setMain}
         t={(key) => en[key]}
       />
       <button type="button">Outside</button>
@@ -169,6 +186,8 @@ it("dismisses when focus leaves and keeps outside focus after a pending pick", a
   const outside = screen.getByRole("button", { name: "Outside" });
   act(() => outside.focus());
   expect(screen.queryByRole("dialog")).toBeNull();
-  await act(async () => result.resolve({ ok: true }));
+  await act(async () =>
+    result.resolve({ ok: true, value: { main: "slides.typ" } }),
+  );
   expect(document.activeElement).toBe(outside);
 });

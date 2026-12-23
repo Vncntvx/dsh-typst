@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import type { TypstNamespace } from "../../src/client/remote.js";
+import { RemoteError } from "@deepseek-ai/dsh-typert-protocol";
+import type { PreviewIdentity } from "../../src/contract.js";
 import { frame } from "./helpers/frame.js";
 const f = vi.hoisted(() => ({ open: vi.fn(), prepare: vi.fn() }));
 vi.mock("../../src/client/pdf/runtime.js", () => ({ openPdf: f.open }));
@@ -9,14 +10,12 @@ vi.mock("../../src/client/pdf/page.js", () => ({ preparePage: f.prepare }));
 import { usePreview } from "../../src/client/pdf/use-preview.js";
 it("rejects a response with a different identity without opening its PDF", async () => {
   const snapshot = frame().snapshot!;
-  const remote = {
-    readPreview: vi.fn(async () => ({
-      ok: true,
-      value: { ...snapshot, seq: 99, data: new Uint8Array() },
-    })),
-  } as unknown as TypstNamespace;
+  const readPreview = vi.fn(async () => ({
+    ok: true as const,
+    value: { ...snapshot, seq: 99, data: new Uint8Array() },
+  }));
   const { result, unmount } = renderHook(() =>
-    usePreview(remote, "session", snapshot, 0, 1, 0),
+    usePreview(readPreview, snapshot, 0, 1, 0),
   );
   await waitFor(() => expect(result.current.error).toContain("does not match"));
   expect(f.open).not.toHaveBeenCalled();
@@ -33,18 +32,21 @@ it("keeps the previous document when a replacement fails and retries the same id
   }));
   f.prepare.mockImplementation(async () => ({ dispose: disposePage }));
   let fail = false;
-  const read = vi.fn(async (_session: string, identity: unknown) =>
+  const readPreview = vi.fn(async (identity: PreviewIdentity) =>
     fail
-      ? { ok: false, error: { message: "read refused" } }
+      ? {
+          ok: false as const,
+          error: new RemoteError("typst/watch-failed", "read refused", {
+            code: "TYPST_WATCH_FAILED",
+          }),
+        }
       : {
-          ok: true,
-          value: { ...(identity as object), data: new Uint8Array() },
+          ok: true as const,
+          value: { ...identity, data: new Uint8Array() },
         },
   );
-  const remote = { readPreview: read } as unknown as TypstNamespace;
   const { result, rerender, unmount } = renderHook(
-    ({ snapshot, retry }) =>
-      usePreview(remote, "session", snapshot, 0, 1, retry),
+    ({ snapshot, retry }) => usePreview(readPreview, snapshot, 0, 1, retry),
     { initialProps: { snapshot: first, retry: 0 } },
   );
   await waitFor(() => expect(result.current.loaded?.snapshot.seq).toBe(1));
@@ -68,12 +70,20 @@ it("drops a late old read after the selected main changes", async () => {
       sha256: "next",
       main: "other.typ",
     };
-  const pending = Promise.withResolvers<unknown>();
-  const read = vi
+  const pending = Promise.withResolvers<{
+    ok: true;
+    value: {
+      generation: number;
+      seq: number;
+      sha256: string;
+      data: Uint8Array;
+    };
+  }>();
+  const readPreview = vi
     .fn()
     .mockReturnValueOnce(pending.promise)
     .mockResolvedValueOnce({
-      ok: true,
+      ok: true as const,
       value: { ...next, data: new Uint8Array() },
     });
   f.open.mockImplementation(() => ({
@@ -81,9 +91,8 @@ it("drops a late old read after the selected main changes", async () => {
     dispose: vi.fn(),
   }));
   f.prepare.mockImplementation(async () => ({ dispose: vi.fn() }));
-  const remote = { readPreview: read } as unknown as TypstNamespace;
   const { result, rerender, unmount } = renderHook(
-    ({ snapshot }) => usePreview(remote, "session", snapshot, 0, 1, 0),
+    ({ snapshot }) => usePreview(readPreview, snapshot, 0, 1, 0),
     { initialProps: { snapshot: first } },
   );
   rerender({ snapshot: next });

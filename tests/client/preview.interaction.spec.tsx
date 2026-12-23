@@ -56,17 +56,30 @@ function fixture() {
   const useStore = hookOf(instance);
   const controller = new AbortController();
   const refresh = { current: () => {} };
+  const restart = vi.fn(async () => ({ ok: true as const, value }));
+  const recheck = vi.fn(async () => ({ ok: true as const, value }));
   const props = {
     sessionId: "session",
     t: (key: keyof typeof en) => en[key],
     useStore,
     actions: instance.actions,
-    bridge: { append: vi.fn(), submit: vi.fn() },
-    remote: {
-      status: vi.fn(async () => ({ ok: true, value })),
-      recheck: vi.fn(async () => ({ ok: true, value })),
-      restart: vi.fn(async () => ({ ok: true, value })),
-    },
+    restart,
+    recheck,
+    readPreview: vi.fn(async () => ({
+      ok: true as const,
+      value: { ...value.snapshot!, data: new Uint8Array() },
+    })),
+    discover: vi.fn(async () => ({
+      ok: true as const,
+      value: { candidates: 0, includeExcluded: false, errors: [] },
+    })),
+    setMain: vi.fn(async () => ({ ok: true as const, value: { main: "" } })),
+    locateSource: vi.fn(async () => ({
+      ok: true as const,
+      value: { matches: [] },
+    })),
+    appendFeedback: vi.fn(async () => {}),
+    submitFeedback: vi.fn(async () => {}),
     useResource,
     useDocumentPortal:
       () =>
@@ -94,6 +107,7 @@ function fixture() {
     openResource,
     controller,
     refresh,
+    restart,
   };
 }
 it("notifies for an Agent page request and navigates only after a click", async () => {
@@ -140,7 +154,7 @@ it("drops a hidden tab on close and ignores the result of its pending refresh", 
     ok: false;
     error: { message: string };
   }>();
-  vi.mocked(a.props.remote.restart).mockReturnValue(pending.promise as never);
+  vi.mocked(a.restart).mockReturnValue(pending.promise as never);
   const rendered = render(<PreviewTab {...a.props} />);
   act(a.refresh.current);
   rendered.unmount();

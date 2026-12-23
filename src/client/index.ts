@@ -130,7 +130,14 @@ function registerSettingsPage(ctx: ClientContext): void {
 function registerPreviewTab(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS);
   const bridges = new Map<string, ReturnType<typeof createFeedbackBridge>>();
-  ctx.effect(() => () => bridges.clear(), "typst: feedback bridges");
+  const injections = new Map<string, PreviewTabInjected>();
+  ctx.effect(
+    () => () => {
+      bridges.clear();
+      injections.clear();
+    },
+    "typst: feedback bridges",
+  );
   ctx.effect(
     () =>
       ctx.sidebarRightTabs.register({
@@ -163,16 +170,31 @@ function registerPreviewTab(ctx: ClientContext): void {
             // hook plus the baked action set into the body.
             store: createPreviewStore(),
             inject: (sessionId: SessionId): PreviewTabInjected => {
+              const existing = injections.get(sessionId);
+              if (existing) return existing;
               let bridge = bridges.get(sessionId);
-              if (!bridge)
-                bridges.set(
-                  sessionId,
-                  (bridge = createFeedbackBridge(ctx, sessionId as SessionId)),
-                );
-              return {
-                bridge,
-                remote: ctx.remote.typst as TypstNamespace,
+              if (bridge === undefined) {
+                bridge = createFeedbackBridge(ctx, sessionId);
+                bridges.set(sessionId, bridge);
+              }
+              const activeBridge = bridge;
+              const remote = ctx.remote.typst as TypstNamespace;
+              const injected: PreviewTabInjected = {
+                restart: (signal) => remote.restart(sessionId, signal),
+                recheck: (signal) => remote.recheck(sessionId, signal),
+                readPreview: (identity, signal) =>
+                  remote.readPreview(sessionId, identity, signal),
+                discover: (includeExcluded, signal) =>
+                  remote.discover(sessionId, includeExcluded, signal),
+                setMain: (candidate) => remote.setMain(sessionId, candidate),
+                locateSource: (text, focus, signal) =>
+                  remote.locateSource(sessionId, text, focus, signal),
+                appendFeedback: (text) => activeBridge.append(text),
+                submitFeedback: (draft, text, signal, progress, accepted) =>
+                  activeBridge.submit(draft, text, signal, progress, accepted),
               };
+              injections.set(sessionId, injected);
+              return injected;
             },
           },
           // The framework injects useResource and useTabInfo as standard

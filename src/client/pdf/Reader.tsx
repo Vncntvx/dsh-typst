@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
 import {
   Button,
   FileTypeIcon,
@@ -15,8 +16,12 @@ import {
   IconCodeOutlineRegular,
   ZoomControls,
 } from "@deepseek-ai/dsh-client-ui-primitives/client";
-import type { TypstStateFrame, HighlightView } from "../../contract.js";
-import type { TypstNamespace } from "../remote.js";
+import type {
+  HighlightView,
+  PreviewBytes,
+  PreviewIdentity,
+  TypstStateFrame,
+} from "../../contract.js";
 import type { OutlineEntry } from "./outline.js";
 import { usePreview, type LoadedPreview } from "./use-preview.js";
 import { PageSurface, pageScale } from "./PageSurface.js";
@@ -42,8 +47,10 @@ export const Reader = forwardRef<
   ReaderHandle,
   {
     frame: TypstStateFrame;
-    remote: TypstNamespace;
-    sessionId: string;
+    readPreview: (
+      identity: PreviewIdentity,
+      signal?: AbortSignal,
+    ) => Promise<RemoteResult<PreviewBytes>>;
     initial: ReadingPosition;
     history?: NavigationHistory;
     onHistory: (history: NavigationHistory) => void;
@@ -61,8 +68,7 @@ export const Reader = forwardRef<
 >(function Reader(
   {
     frame,
-    remote,
-    sessionId,
+    readPreview,
     initial,
     history: savedHistory,
     onHistory,
@@ -114,8 +120,7 @@ export const Reader = forwardRef<
     natural.height,
   );
   const { loaded, error, loading } = usePreview(
-    remote,
-    sessionId,
+    readPreview,
     frame.snapshot,
     position.pageIndex,
     scale,
